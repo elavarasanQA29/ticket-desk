@@ -1,0 +1,45 @@
+@baseUrl = http://localhost:3000
+
+### List projects (not archived, by name)
+# @name projects
+GET {{baseUrl}}/api/projects
+
+### Create a project (admin) — key: 2–6 letters, unique in the org
+# @name newProject
+POST {{baseUrl}}/api/projects
+Content-Type: application/json
+
+{ "key": "QA", "name": "Quality", "description": "Test plans and regressions" }
+
+### Same key again → 409 PROJECT_KEY_TAKEN
+POST {{baseUrl}}/api/projects
+Content-Type: application/json
+
+{ "key": "QA", "name": "Another" }
+
+### Bad key → 400 VALIDATION
+POST {{baseUrl}}/api/projects
+Content-Type: application/json
+
+{ "key": "Q1", "name": "Nope" }
+
+### Rename (admin)
+PATCH {{baseUrl}}/api/projects/{{newProject.response.body.$.id}}
+Content-Type: application/json
+
+{ "name": "Quality Assurance" }
+
+### Archive (admin) — drops out of the list
+PATCH {{baseUrl}}/api/projects/{{newProject.response.body.$.id}}
+Content-Type: application/json
+
+{ "archived": true }
+
+### List archived projects (admin only; a member gets 403)
+GET {{baseUrl}}/api/projects?archived=1
+
+### Restore (admin) — back in the list
+PATCH {{baseUrl}}/api/projects/{{newProject.response.body.$.id}}
+Content-Type: application/json
+
+{ "archived": false }

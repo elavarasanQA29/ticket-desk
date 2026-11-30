@@ -1,0 +1,61 @@
+# Ticket Desk
+
+Ticket Desk is a Kanban-first issue tracker for small teams. It brings planning, ticket updates, and team discussions into one workspace.
+
+- Drag cards between columns, or use a sortable list with filters you can share by URL.
+- Open a ticket to see its description, priority, assignee, labels, subtasks, comments, and history.
+- Use team roles, invite links, and scoped API keys for automated bug reports.
+
+![Ticket Desk with the fictional Website Launch board and its four status columns](docs/website-launch-demo.png)
+
+## Run the local demo
+
+You'll need Node.js 22.13 or later, npm, and an empty PostgreSQL database. The database user must own the tables created by the migrations.
+
+1. Run `npm ci` and copy `.env.example` to `.env.local`.
+2. Set `DATABASE_URL` to your empty database and use the output of this command as `BETTER_AUTH_SECRET`.
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. Apply the migrations, seed the fictional Demo Studio workspace, and start the server.
+
+   ```sh
+   npm run db:migrate
+   npm run db:seed -- --demo --email demo@example.test --name "Demo Owner" --password "local-demo-only-123"
+   npm run dev -- --hostname 127.0.0.1
+   ```
+
+4. Open [localhost:3000](http://localhost:3000) and sign in with the demo credentials from the seed command. These credentials are for the local demo only.
+
+   If port 3000 is in use, set `APP_URL` in `.env.local` to the origin you want to use. For example, set it to `http://localhost:3201` and start with `npm run dev -- --hostname 127.0.0.1 --port 3201`.
+
+The **Website Launch** board has 12 sample tickets, including one subtask. Open **Build the project gallery** to see its subtask. Drag **Mobile menu covers the search field** from **To Do** to **In Progress**, or right-click the card and choose **Change status** → **In Progress**. Open the ticket's **History** to see the update, then switch to **List** to explore the same tickets in a different view.
+
+The board demo runs with the example storage settings. To try attachments, configure the four `R2_*` variables for a private Cloudflare R2 bucket. Allow your app origin in the bucket's CORS policy for `GET`, `PUT`, and `HEAD` with the `Content-Type` header.
+
+## How it works
+
+Next.js serves the React interface and mounts a Hono API. Better Auth manages sessions and organization membership. Drizzle maps the PostgreSQL schema, and TanStack Query handles client-side fetching and updates.
+
+Card positions use fractional ranks. Moving one card can assign a rank between its neighbors without renumbering the whole column. The API checks access before issuing short-lived upload and download URLs, so attachment bytes go directly between the browser and storage.
+
+## Verify locally
+
+```sh
+npm run typecheck
+npm run lint
+npm run build
+```
+
+For Playwright, install Chromium with `npx playwright install chromium`. Copy `.env.example` to `.env.test`, give it a separate empty database and a generated auth secret, and set `APP_URL=http://localhost:5199`. Use a separate R2 test bucket to cover attachment storage. The suite skips storage checks when that bucket is unreachable.
+
+Test migrations and Playwright read their database target from `.env.test`, even when your shell has a different `DATABASE_URL`.
+
+```sh
+npm run db:migrate:test
+npm test
+```
+
+See [HTTP examples](docs/http/README.md) for API requests you can run locally.

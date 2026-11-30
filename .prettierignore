@@ -1,0 +1,7 @@
+node_modules
+.next
+migrations
+package-lock.json
+docs
+CLAUDE.md
+PROMPTS.md

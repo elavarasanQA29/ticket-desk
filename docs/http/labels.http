@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:3000
+
+### First project
+# @name projects
+GET {{baseUrl}}/api/projects
+
+@projectId = {{projects.response.body.$.projects[0].id}}
+
+### Labels of a project
+GET {{baseUrl}}/api/projects/{{projectId}}/labels
+
+### Create (admin) — color is a palette name, never hex
+# @name label
+POST {{baseUrl}}/api/projects/{{projectId}}/labels
+Content-Type: application/json
+
+{ "name": "gallery", "color": "teal" }
+
+### Same name again → 409 LABEL_EXISTS
+POST {{baseUrl}}/api/projects/{{projectId}}/labels
+Content-Type: application/json
+
+{ "name": "Gallery", "color": "blue" }
+
+### Put it on a new ticket
+# @name ticket
+POST {{baseUrl}}/api/projects/{{projectId}}/tickets
+Content-Type: application/json
+
+{ "title": "Refund webhook retries forever", "labelIds": ["{{label.response.body.$.id}}"] }
+
+### Rename / recolour (admin)
+PATCH {{baseUrl}}/api/labels/{{label.response.body.$.id}}
+Content-Type: application/json
+
+{ "color": "indigo" }
+
+### Delete (admin) — removed from tickets, each change logged in their history
+DELETE {{baseUrl}}/api/labels/{{label.response.body.$.id}}

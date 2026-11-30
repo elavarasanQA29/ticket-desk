@@ -1,0 +1,285 @@
+/*
+ * Ticket Desk theme.
+ *
+ * Layer 1: the spec tokens (--bg, --surface, --surface-2, --border, --text, --text-muted,
+ *          --accent, --accent-fg) for light (:root) and dark (.dark on <html>).
+ * Layer 2: @theme inline maps them into Tailwind utilities.
+ *
+ * Tailwind names you will use in components:
+ *   bg-background (= --bg)          bg-surface / bg-card (= --surface)   bg-surface-2 (= --surface-2)
+ *   text-foreground (= --text)      text-muted-foreground (= --text-muted)
+ *   bg-primary / text-primary (= --accent, the indigo brand colour) + text-primary-foreground (= --accent-fg)
+ *   border-border, ring-ring
+ * Note: shadcn's `accent` utility is the subtle hover tint (= --surface-2), NOT the brand colour.
+ * Use `primary` for the brand accent.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: light;
+
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-2: #f4f4f2;
+  --border: #e7e5e4;
+  --text: #1c1917;
+  --text-muted: #6b6560;
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+
+  --danger: var(--color-red-600);
+  --danger-fg: #ffffff;
+
+  /* Avatar backgrounds: user id hashed into 8 colours. White text. */
+  --avatar-1: var(--color-indigo-600);
+  --avatar-2: var(--color-sky-700);
+  --avatar-3: var(--color-teal-700);
+  --avatar-4: var(--color-green-700);
+  --avatar-5: var(--color-amber-700);
+  --avatar-6: var(--color-orange-700);
+  --avatar-7: var(--color-pink-700);
+  --avatar-8: var(--color-purple-600);
+
+  /* Shared semantic colours: status dots, priority, type icons, due dates. */
+  --status-todo: var(--color-stone-400);
+  --status-in-progress: var(--color-blue-500);
+  --status-in-review: var(--color-amber-500);
+  --status-done: var(--color-green-600);
+
+  --priority-urgent: var(--color-red-600);
+  --priority-high: var(--color-orange-600);
+  --priority-medium: var(--color-amber-600);
+  --priority-low: var(--color-blue-600);
+
+  --type-task: var(--color-blue-600);
+  --type-bug: var(--color-red-600);
+  --type-story: var(--color-green-600);
+  --type-subtask: var(--color-stone-500);
+
+  --due-overdue: var(--color-red-700);
+  --due-overdue-bg: var(--color-red-50);
+  --due-soon: var(--color-amber-800);
+  --due-soon-bg: var(--color-amber-50);
+
+  /* Label palette: soft background + strong text per colour name. */
+  --label-gray-bg: var(--color-stone-100);
+  --label-gray-fg: var(--color-stone-700);
+  --label-red-bg: var(--color-red-100);
+  --label-red-fg: var(--color-red-800);
+  --label-orange-bg: var(--color-orange-100);
+  --label-orange-fg: var(--color-orange-800);
+  --label-amber-bg: var(--color-amber-100);
+  --label-amber-fg: var(--color-amber-800);
+  --label-green-bg: var(--color-green-100);
+  --label-green-fg: var(--color-green-800);
+  --label-teal-bg: var(--color-teal-100);
+  --label-teal-fg: var(--color-teal-800);
+  --label-blue-bg: var(--color-blue-100);
+  --label-blue-fg: var(--color-blue-800);
+  --label-indigo-bg: var(--color-indigo-100);
+  --label-indigo-fg: var(--color-indigo-800);
+  --label-purple-bg: var(--color-purple-100);
+  --label-purple-fg: var(--color-purple-800);
+  --label-pink-bg: var(--color-pink-100);
+  --label-pink-fg: var(--color-pink-800);
+
+  --elevation-hover: 0 1px 2px rgb(0 0 0 / 0.06);
+  --elevation-drag: 0 12px 28px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg: #0f0f10;
+  --surface: #18181b;
+  --surface-2: #141416;
+  --border: #27272a;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent: #818cf8;
+  --accent-fg: #0f0f10;
+
+  --danger: var(--color-red-500);
+  --danger-fg: #0f0f10;
+
+  --status-todo: var(--color-zinc-500);
+  --status-in-progress: var(--color-blue-400);
+  --status-in-review: var(--color-amber-400);
+  --status-done: var(--color-green-400);
+
+  --priority-urgent: var(--color-red-400);
+  --priority-high: var(--color-orange-400);
+  --priority-medium: var(--color-amber-400);
+  --priority-low: var(--color-blue-400);
+
+  --type-task: var(--color-blue-400);
+  --type-bug: var(--color-red-400);
+  --type-story: var(--color-green-400);
+  --type-subtask: var(--color-zinc-400);
+
+  --due-overdue: var(--color-red-300);
+  --due-overdue-bg: color-mix(in oklab, var(--color-red-500) 18%, transparent);
+  --due-soon: var(--color-amber-300);
+  --due-soon-bg: color-mix(in oklab, var(--color-amber-500) 16%, transparent);
+
+  --label-gray-bg: color-mix(in oklab, var(--color-zinc-400) 18%, transparent);
+  --label-gray-fg: var(--color-zinc-300);
+  --label-red-bg: color-mix(in oklab, var(--color-red-500) 20%, transparent);
+  --label-red-fg: var(--color-red-300);
+  --label-orange-bg: color-mix(in oklab, var(--color-orange-500) 20%, transparent);
+  --label-orange-fg: var(--color-orange-300);
+  --label-amber-bg: color-mix(in oklab, var(--color-amber-500) 18%, transparent);
+  --label-amber-fg: var(--color-amber-300);
+  --label-green-bg: color-mix(in oklab, var(--color-green-500) 18%, transparent);
+  --label-green-fg: var(--color-green-300);
+  --label-teal-bg: color-mix(in oklab, var(--color-teal-500) 18%, transparent);
+  --label-teal-fg: var(--color-teal-300);
+  --label-blue-bg: color-mix(in oklab, var(--color-blue-500) 20%, transparent);
+  --label-blue-fg: var(--color-blue-300);
+  --label-indigo-bg: color-mix(in oklab, var(--color-indigo-500) 22%, transparent);
+  --label-indigo-fg: var(--color-indigo-300);
+  --label-purple-bg: color-mix(in oklab, var(--color-purple-500) 20%, transparent);
+  --label-purple-fg: var(--color-purple-300);
+  --label-pink-bg: color-mix(in oklab, var(--color-pink-500) 20%, transparent);
+  --label-pink-fg: var(--color-pink-300);
+
+  --elevation-hover: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elevation-drag: 0 12px 28px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+@theme inline {
+  /* Spec tokens */
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
+  --color-avatar-6: var(--avatar-6);
+  --color-avatar-7: var(--avatar-7);
+  --color-avatar-8: var(--avatar-8);
+
+  --color-status-todo: var(--status-todo);
+  --color-status-in-progress: var(--status-in-progress);
+  --color-status-in-review: var(--status-in-review);
+  --color-status-done: var(--status-done);
+  --color-priority-urgent: var(--priority-urgent);
+  --color-priority-high: var(--priority-high);
+  --color-priority-medium: var(--priority-medium);
+  --color-priority-low: var(--priority-low);
+  --color-type-task: var(--type-task);
+  --color-type-bug: var(--type-bug);
+  --color-type-story: var(--type-story);
+  --color-type-subtask: var(--type-subtask);
+  --color-due-overdue: var(--due-overdue);
+  --color-due-overdue-bg: var(--due-overdue-bg);
+  --color-due-soon: var(--due-soon);
+  --color-due-soon-bg: var(--due-soon-bg);
+  --color-label-gray-bg: var(--label-gray-bg);
+  --color-label-gray-fg: var(--label-gray-fg);
+  --color-label-red-bg: var(--label-red-bg);
+  --color-label-red-fg: var(--label-red-fg);
+  --color-label-orange-bg: var(--label-orange-bg);
+  --color-label-orange-fg: var(--label-orange-fg);
+  --color-label-amber-bg: var(--label-amber-bg);
+  --color-label-amber-fg: var(--label-amber-fg);
+  --color-label-green-bg: var(--label-green-bg);
+  --color-label-green-fg: var(--label-green-fg);
+  --color-label-teal-bg: var(--label-teal-bg);
+  --color-label-teal-fg: var(--label-teal-fg);
+  --color-label-blue-bg: var(--label-blue-bg);
+  --color-label-blue-fg: var(--label-blue-fg);
+  --color-label-indigo-bg: var(--label-indigo-bg);
+  --color-label-indigo-fg: var(--label-indigo-fg);
+  --color-label-purple-bg: var(--label-purple-bg);
+  --color-label-purple-fg: var(--label-purple-fg);
+  --color-label-pink-bg: var(--label-pink-bg);
+  --color-label-pink-fg: var(--label-pink-fg);
+
+  /* shadcn/ui semantic names mapped onto the spec tokens */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-fg);
+  --color-secondary: var(--surface-2);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-destructive-foreground: var(--danger-fg);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--accent);
+
+  /* Typography: Inter (UI), JetBrains Mono (ticket keys). Base 14px, dense. */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radius: 8px cards, 6px inputs */
+  --radius-card: 8px;
+  --radius-input: 6px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  /* Shadows: none at rest, subtle on hover, strong only while dragging */
+  --shadow-hover: var(--elevation-hover);
+  --shadow-drag: var(--elevation-drag);
+
+  /* Small check on a card just moved to Done (reduced motion: see the base layer below). */
+  --animate-done-pop: done-pop 1.2s ease-out forwards;
+  @keyframes done-pop {
+    0% {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    25% {
+      opacity: 1;
+      transform: scale(1.2);
+    }
+    40%,
+    75% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  /* Base text 14px (text-sm); rem stays 16px so Tailwind spacing is unchanged. */
+  body {
+    @apply bg-background font-sans text-sm text-foreground antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

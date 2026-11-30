@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:3000
+@email = demo@example.test
+@password = replace-with-your-local-password
+
+### Log in (sets the session cookie used by every other file)
+POST {{baseUrl}}/api/auth/sign-in/email
+Content-Type: application/json
+Origin: {{baseUrl}}
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+### Who am I
+GET {{baseUrl}}/api/me
+
+### Members (assignee picker / @mentions)
+GET {{baseUrl}}/api/members
+
+### Without a session → 401 UNAUTHENTICATED
+# @no-cookie-jar
+GET {{baseUrl}}/api/projects

@@ -1,0 +1,84 @@
+@baseUrl = http://localhost:3000
+
+### First project (WEB after seeding)
+# @name projects
+GET {{baseUrl}}/api/projects
+
+@projectId = {{projects.response.body.$.projects[0].id}}
+
+### Create a ticket (only title is required) → TicketDetail, number allocated atomically
+# @name created
+POST {{baseUrl}}/api/projects/{{projectId}}/tickets
+Content-Type: application/json
+
+{ "title": "Gallery covers the search field on mobile" }
+
+### Create with every field
+# @name full
+POST {{baseUrl}}/api/projects/{{projectId}}/tickets
+Content-Type: application/json
+
+{
+  "title": "Checkout shows a blank page on slow 3G",
+  "type": "bug",
+  "status": "in_progress",
+  "priority": "high",
+  "dueDate": "2026-12-31",
+  "descriptionJson": {
+    "type": "doc",
+    "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": "Throttle to slow 3G and open /checkout." }] }]
+  }
+}
+
+### Add a subtask (type becomes "subtask" automatically)
+POST {{baseUrl}}/api/projects/{{projectId}}/tickets
+Content-Type: application/json
+
+{ "title": "Add a loading skeleton", "parentId": "{{full.response.body.$.id}}" }
+
+### Get by key (case-insensitive: web-1 = WEB-1)
+GET {{baseUrl}}/api/tickets/{{created.response.body.$.key}}
+
+### Update fields — one activity row per changed field. Status is NOT changed here (use /move).
+PATCH {{baseUrl}}/api/tickets/{{created.response.body.$.id}}
+Content-Type: application/json
+
+{ "title": "Export fails for empty accounts", "priority": "urgent", "dueDate": null }
+
+### Assign / unassign (null clears)
+PATCH {{baseUrl}}/api/tickets/{{created.response.body.$.id}}
+Content-Type: application/json
+
+{ "assigneeId": "{{created.response.body.$.reporter.id}}" }
+
+### Move to the bottom of In Review (both ranks null = bottom of the target column)
+POST {{baseUrl}}/api/tickets/{{created.response.body.$.id}}/move
+Content-Type: application/json
+
+{ "status": "in_review", "beforeRank": null, "afterRank": null }
+
+### Move between two cards: copy the neighbours' `rank` from the board response.
+### If the two ranks are equal or out of order, the server re-balances the column and returns
+### every card's new rank in `rebalanced`.
+POST {{baseUrl}}/api/tickets/{{created.response.body.$.id}}/move
+Content-Type: application/json
+
+{ "status": "in_review", "beforeRank": "a0", "afterRank": "a1" }
+
+### Move to Done → completed_at set, status change logged
+POST {{baseUrl}}/api/tickets/{{created.response.body.$.id}}/move
+Content-Type: application/json
+
+{ "status": "done", "beforeRank": null, "afterRank": null }
+
+### Soft delete (creator or admin; subtasks too)
+DELETE {{baseUrl}}/api/tickets/{{full.response.body.$.id}}
+
+### Restore (undo)
+POST {{baseUrl}}/api/tickets/{{full.response.body.$.id}}/restore
+
+### My work — assigned to me, not done (+ done in the last 7 days)
+GET {{baseUrl}}/api/my-work
+
+### Search for the command palette (key match first, then title/description)
+GET {{baseUrl}}/api/search?q=export

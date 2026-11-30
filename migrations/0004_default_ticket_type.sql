@@ -1,0 +1,1 @@
+ALTER TABLE "user" ADD COLUMN "default_ticket_type" text DEFAULT 'task' NOT NULL;

@@ -1,0 +1,28 @@
+@baseUrl = http://localhost:3000
+
+### First project
+# @name projects
+GET {{baseUrl}}/api/projects
+
+@projectId = {{projects.response.body.$.projects[0].id}}
+
+### Board: 4 columns sorted by rank; Done = last 14 days, older ones counted in doneHiddenCount
+GET {{baseUrl}}/api/projects/{{projectId}}/board
+
+### Archive: Done tickets older than 14 days, newest finished first, 50 per page
+GET {{baseUrl}}/api/projects/{{projectId}}/archive
+
+### Archive: search + next page
+GET {{baseUrl}}/api/projects/{{projectId}}/archive?q=login&offset=50
+
+### Show subtasks as their own cards
+GET {{baseUrl}}/api/projects/{{projectId}}/board?subtasks=1
+
+### Filters: assignee (ids or "me"), type, priority, label ids (csv), text search
+GET {{baseUrl}}/api/projects/{{projectId}}/board?assignee=me&type=bug,task&priority=urgent,high
+
+### Text search (title, description, or the ticket key)
+GET {{baseUrl}}/api/projects/{{projectId}}/board?q=web-5
+
+### Invalid filter value → 400 VALIDATION
+GET {{baseUrl}}/api/projects/{{projectId}}/board?priority=critical

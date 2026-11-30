@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test("keeps login fields while rechecking the session after switching tabs", async ({ page }) => {
-  let requests = 0;
+  let holdRecheck = false;
   let finishRecheck = () => {};
   const recheck = new Promise<void>((resolve) => {
     finishRecheck = resolve;
   });
   await page.route("**/api/me", async (route) => {
-    if (++requests > 1) await recheck;
+    if (holdRecheck) await recheck;
     await route.fulfill({ status: 401 });
   });
   await page.goto("/login");
@@ -19,6 +19,7 @@ test("keeps login fields while rechecking the session after switching tabs", asy
 
   const request = page.waitForRequest("**/api/me");
   const response = page.waitForResponse("**/api/me");
+  holdRecheck = true;
   try {
     await page.evaluate(() => {
       for (const value of ["hidden", "visible"]) {

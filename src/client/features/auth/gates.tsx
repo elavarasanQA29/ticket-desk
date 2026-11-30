@@ -45,6 +45,7 @@ export function GuestGate({ children }: { children: ReactNode }) {
     if (me.isSuccess) router.replace(safeNext(next));
   }, [me.isSuccess, next, router]);
 
-  if (me.isPending || me.isSuccess) return null;
+  // Keep the form mounted when a background recheck follows an unauthenticated response.
+  if ((me.isPending && !me.isFetched) || me.isSuccess) return null;
   return children;
 }

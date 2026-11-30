@@ -46,6 +46,8 @@ export function authOptions({ database, secret, baseURL }: AuthOptionsInput) {
       expiresIn: SESSION_EXPIRES_IN_SECONDS,
     },
     advanced: {
+      // Browsers share cookies across ports on the same host.
+      cookiePrefix: "ticket-desk",
       // A function (not "uuid") so ids stay `text` columns that app tables can reference.
       database: { generateId: () => crypto.randomUUID() },
     },

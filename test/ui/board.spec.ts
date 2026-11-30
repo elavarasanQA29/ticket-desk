@@ -34,6 +34,8 @@ test("logs in with email and password and lands on the board", async ({ page, cr
 
   await page.waitForURL(/\/p\/WEB$/);
   await expect(column(page, "To Do")).toBeVisible();
+  const cookies = await page.context().cookies();
+  expect(cookies.map((cookie) => cookie.name)).toContain("ticket-desk.session_token");
 });
 
 test("creates a ticket from the New ticket dialog", async ({ page, createWorld }) => {

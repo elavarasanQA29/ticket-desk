@@ -29,8 +29,8 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [["list"], ["html", { open: "never" }]],
-  // The dev server compiles pages on first visit, so give UI assertions a little longer.
-  expect: { timeout: 10_000 },
+  // Navigation in the dev build can include both compilation and client-side loading.
+  expect: { timeout: 25_000 },
   use: {
     baseURL: BASE_URL,
     trace: "retain-on-failure",
@@ -43,6 +43,9 @@ export default defineConfig({
       name: "ui",
       testDir: "./test/ui",
       dependencies: ["warm-up"],
+      // Real browsers and the development server compete for resources on local machines.
+      workers: 1,
+      timeout: 120_000,
       use: { ...devices["Desktop Chrome"] },
     },
   ],

@@ -34,8 +34,9 @@ test("serves a browser-decodable Ticket Desk favicon on the standard path", asyn
   await page.goto("/login");
 
   const tabIcon = page.locator('head link[rel="icon"]');
-  await expect(tabIcon).toHaveAttribute("href", "/favicon.ico");
-  const icon = await request.get("/favicon.ico");
+  // Turbopack adds a cache-busting query while keeping the standard favicon path.
+  await expect(tabIcon).toHaveAttribute("href", /^\/favicon\.ico(?:\?.*)?$/);
+  const icon = await request.get(await tabIcon.evaluate((link: HTMLLinkElement) => link.href));
   expect(icon.ok()).toBe(true);
   expect(icon.headers()["content-type"]).toContain("image/x-icon");
   // Playwright aborts favicon requests when page routing is enabled.

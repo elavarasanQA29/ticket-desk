@@ -1,9 +1,8 @@
 import { z } from "zod";
 
 /**
- * Server-only settings, read from process.env (locally `.env.local`; on Amplify the build writes
- * them to `.env.production`, see amplify.yml). Parsed once, on first use, so `next build` doesn't
- * need them.
+ * Server-only settings, read from the runtime environment or local `.env.local`.
+ * Parsed on first use so `next build` can run without credentials.
  */
 const envSchema = z.object({
   /** Supabase Postgres, transaction pooler (port 6543). */

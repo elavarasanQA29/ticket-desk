@@ -11,6 +11,50 @@ import {
   test,
 } from "../support/fixtures";
 
+test("rejects outside images and keeps older descriptions editable", async ({ createWorld }) => {
+  const w = await createWorld();
+  const ticket = await createTicket(w.member, w.projectId);
+  const text = { type: "paragraph", content: [{ type: "text", text: "Keep this note" }] };
+  const localImage = {
+    type: "image",
+    attrs: { src: `/api/attachments/${crypto.randomUUID()}/content` },
+  };
+  const outsideImage = { type: "image", attrs: { src: "https://example.invalid/image.png" } };
+  const description = { type: "doc", content: [text, localImage, outsideImage] };
+
+  const created = await w.member.api.post(`/api/projects/${w.projectId}/tickets`, {
+    data: { title: "External image", descriptionJson: description },
+  });
+  expect(created.status()).toBe(400);
+  const updated = await w.member.api.patch(`/api/tickets/${ticket.id}`, {
+    data: { descriptionJson: description },
+  });
+  expect(updated.status()).toBe(400);
+
+  // Simulate a description saved before the API checked image sources.
+  await db
+    .update(tickets)
+    .set({ descriptionJson: JSON.stringify(description) })
+    .where(eq(tickets.id, ticket.id));
+
+  const response = await w.member.api.get(`/api/tickets/${ticket.key}`);
+  expect(response.status()).toBe(200);
+  const detail = await json<TicketDetail>(response);
+  expect(detail.descriptionJson).toEqual({
+    type: "doc",
+    content: [text, localImage, { type: "paragraph" }],
+  });
+
+  const saved = await w.member.api.patch(`/api/tickets/${ticket.id}`, {
+    data: { descriptionJson: { type: "doc", content: [text, localImage] } },
+  });
+  expect(saved.status()).toBe(200);
+  expect((await json<TicketDetail>(saved)).descriptionJson).toEqual({
+    type: "doc",
+    content: [text, localImage],
+  });
+});
+
 test.describe("ticket number allocation", () => {
   test("gives parallel creates unique, consecutive numbers", async ({ createWorld }) => {
     const w = await createWorld();

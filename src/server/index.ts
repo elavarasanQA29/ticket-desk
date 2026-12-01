@@ -26,7 +26,7 @@ const app = new Hono<AppEnv>().basePath("/api");
 
 // Shared Drizzle client + Better Auth instance (one per server process).
 app.use(async (c, next) => {
-  // API responses are per-user: never let the Amplify CDN cache them.
+  // Keep per-user API responses out of shared caches.
   c.header("Cache-Control", "no-store");
   c.set("db", getDb());
   c.set("auth", getAuth());

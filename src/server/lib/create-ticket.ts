@@ -1,11 +1,12 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { TicketPriority, TicketStatus, TicketType, TiptapDoc } from "@shared/schemas";
-import { tiptapToText } from "@shared/tiptap";
+import { hasForeignImage, tiptapToText } from "@shared/tiptap";
 import type { Db } from "../db/client";
 import { projects, ticketLabels, tickets } from "../db/schema";
 import { logActivity } from "./activity";
 import { notFound } from "./errors";
 import { notify, type NotifyEvent } from "./notify";
+import { invalid } from "./permissions";
 import { rankAtEnd } from "./ranks";
 
 type TicketInput = {
@@ -31,6 +32,8 @@ export async function createTicket(
   input: TicketInput,
   { mentioned = [], apiKeyName }: { mentioned?: string[]; apiKeyName?: string } = {},
 ): Promise<{ id: string; number: number }> {
+  const doc = input.descriptionJson;
+  if (hasForeignImage(doc)) throw invalid("Images in descriptions must be uploaded to the ticket.");
   const status = input.status ?? "todo";
   const [last] = await db
     .select({ rank: tickets.rank })
@@ -47,7 +50,6 @@ export async function createTicket(
 
   const id = crypto.randomUUID();
   const now = Date.now();
-  const doc = input.descriptionJson;
   const assigneeId = input.assigneeId;
 
   const number = await db.transaction(async (tx) => {

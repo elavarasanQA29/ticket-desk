@@ -35,6 +35,31 @@ The **Website Launch** board has 12 sample tickets, including one subtask. Open 
 
 The board demo runs with the example storage settings. To try attachments, configure the four `R2_*` variables for a private Cloudflare R2 bucket. Allow your app origin in the bucket's CORS policy for `GET`, `PUT`, and `HEAD` with the `Content-Type` header.
 
+## Set up your own workspace
+
+Follow steps 1 and 2 above with a fresh PostgreSQL database for your workspace. Add these settings to your private `.env.local` with your own values. Use a unique, strong password from a password manager.
+
+```dotenv
+SEED_OWNER_EMAIL=you@example.com
+SEED_OWNER_NAME="Your Name"
+SEED_OWNER_PASSWORD="replace-with-your-own-password"
+```
+
+Run these commands once against the new database. If your shell already sets `DATABASE_URL`, clear it first so both commands use the database in `.env.local`.
+
+```sh
+npm run db:migrate
+npm run db:seed
+```
+
+The seed creates the first owner and a starter board. Remove the three `SEED_OWNER_*` settings after seeding. Start the app, sign in with your owner account, and invite teammates from **Settings → Members**.
+
+## Deploy with runtime secrets
+
+Build with `npm ci` and `npm run build` before supplying credentials. Use a Node.js host that can inject the database, auth, and storage credentials into the server process at runtime. The required variable names are in `.env.example`. Set `APP_URL` to your HTTPS origin, run `npm run db:migrate` against your deployment database, and start the server with `npm start`. Use a private storage bucket and unique credentials for this deployment.
+
+For an internet-facing instance, apply per-IP request limits to sign-in and invite acceptance at your hosting proxy or firewall, using the client address it observes. Ticket Desk also limits existing-account password checks across all of that account's invite links.
+
 ## How it works
 
 Next.js serves the React interface and mounts a Hono API. Better Auth manages sessions and organization membership. Drizzle maps the PostgreSQL schema, and TanStack Query handles client-side fetching and updates.

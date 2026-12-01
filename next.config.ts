@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // Keep the dev tools badge clear of the sidebar's theme toggle.
   devIndicators: { position: "bottom-right" },
-  // `npm run typecheck` and `npm run lint` are separate steps (and run in CI / amplify.yml).
+  // `npm run build` runs TypeScript first. Lint also runs separately.
   typescript: { ignoreBuildErrors: true },
   eslint: { ignoreDuringBuilds: true },
   // postgres-js stays a plain Node dependency instead of being bundled.

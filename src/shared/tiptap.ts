@@ -1,6 +1,6 @@
 /** Helpers for Tiptap JSON documents, used by both client and server. */
 
-type Node = { type?: unknown; text?: unknown; content?: unknown };
+type Node = { type?: unknown; text?: unknown; content?: unknown; attrs?: unknown };
 
 const BLOCK_TYPES = new Set([
   "paragraph",
@@ -60,16 +60,27 @@ export function mentionIds(doc: unknown): string[] {
   return [...ids];
 }
 
-const ATTACHMENT_SRC = /^\/api\/attachments\/([^/?#]{1,64})\/content$/;
+const ATTACHMENT_SRC = /^\/api\/attachments\/([A-Za-z0-9_-]{1,64})\/content$/;
+
+export function imageAttachmentId(src: unknown): string | undefined {
+  return typeof src === "string" ? ATTACHMENT_SRC.exec(src)?.[1] : undefined;
+}
+
+function inlineImageSrc(node: Node): unknown {
+  return (node.attrs as { src?: unknown } | null | undefined)?.src;
+}
+
+function isForeignImage(node: Node): boolean {
+  return node.type === "image" && !imageAttachmentId(inlineImageSrc(node));
+}
 
 /** Attachment ids of the inline images (`/api/attachments/:id/content`) in a document. */
 export function imageAttachmentIds(doc: unknown): string[] {
   const ids = new Set<string>();
   eachNode(doc, (node) => {
     if (node.type !== "image") return;
-    const src = (node.attrs as { src?: unknown } | undefined)?.src;
-    const match = typeof src === "string" ? ATTACHMENT_SRC.exec(src) : null;
-    if (match?.[1]) ids.add(match[1]);
+    const id = imageAttachmentId(inlineImageSrc(node));
+    if (id) ids.add(id);
   });
   return [...ids];
 }
@@ -78,9 +89,16 @@ export function imageAttachmentIds(doc: unknown): string[] {
 export function hasForeignImage(doc: unknown): boolean {
   let foreign = false;
   eachNode(doc, (node) => {
-    if (node.type !== "image") return;
-    const src = (node.attrs as { src?: unknown } | undefined)?.src;
-    if (typeof src !== "string" || !ATTACHMENT_SRC.test(src)) foreign = true;
+    if (isForeignImage(node)) foreign = true;
   });
   return foreign;
+}
+
+/** Replace images from older descriptions with a blank block the editor can still edit. */
+export function removeForeignImages(doc: unknown): unknown {
+  if (typeof doc !== "object" || doc === null) return doc;
+  const node = doc as Node;
+  if (isForeignImage(node)) return { type: "paragraph" };
+  if (!Array.isArray(node.content)) return node;
+  return { ...node, content: node.content.map(removeForeignImages) };
 }

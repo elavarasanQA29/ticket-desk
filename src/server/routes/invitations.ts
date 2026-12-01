@@ -1,23 +1,52 @@
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt, lte, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   acceptInvitationBodySchema,
   assignableRoleSchema,
   type InvitationPreview,
 } from "@shared/schemas";
-import { invitation, member, organization, user } from "../db/schema";
+import { invitation, invitationPasswordAttempts, member, organization, user } from "../db/schema";
 import type { Db } from "../db/client";
 import { HttpError, notFound } from "../lib/errors";
 import { parseJson } from "../lib/validate";
 import type { AppEnv } from "../types";
 
 const INVALID_INVITE = "This invite link is invalid or has expired. Ask your admin for a new one.";
+const PASSWORD_ATTEMPT_LIMIT = 5;
+const PASSWORD_WINDOW_MS = 5 * 60_000;
+
+async function reservePasswordAttempt(db: Db, userId: string) {
+  const now = Date.now();
+  const windowExpiresAt = now + PASSWORD_WINDOW_MS;
+  const attempts = invitationPasswordAttempts;
+  const expired = lte(attempts.windowExpiresAt, now);
+  // A single statement enforces the limit even with multiple links or server processes.
+  const [reserved] = await db
+    .insert(attempts)
+    .values({ userId, windowExpiresAt, attemptCount: 1 })
+    .onConflictDoUpdate({
+      target: attempts.userId,
+      set: {
+        windowExpiresAt: sql`case when ${expired} then ${windowExpiresAt}::bigint else ${attempts.windowExpiresAt} end`,
+        attemptCount: sql`case when ${expired} then 1 else ${attempts.attemptCount} + 1 end`,
+      },
+      setWhere: or(expired, lt(attempts.attemptCount, PASSWORD_ATTEMPT_LIMIT)),
+    })
+    .returning({ userId: attempts.userId });
+  if (reserved) return null;
+
+  const current = await db.query.invitationPasswordAttempts.findFirst({
+    where: eq(attempts.userId, userId),
+    columns: { windowExpiresAt: true },
+  });
+  return Math.max(1, Math.ceil(((current?.windowExpiresAt ?? now) - Date.now()) / 1000));
+}
 
 /**
  * Public invite endpoints (no session). Better Auth's own acceptInvitation needs an existing,
  * logged-in account, but public sign-up is disabled, so accepting an invite here creates the
  * account (or verifies the existing one), adds the membership and logs the person in.
- * The invitation id is a random UUID: knowing it is what grants access.
+ * The invitation id is a bearer secret. An existing account must also verify its password.
  */
 export const invitationsRoutes = new Hono<AppEnv>()
   .get("/:id", async (c) => {
@@ -64,6 +93,15 @@ export const invitationsRoutes = new Hono<AppEnv>()
 
       let userId: string;
       if (existing) {
+        const retryAfter = await reservePasswordAttempt(db, existing.user.id);
+        if (retryAfter !== null) {
+          c.header("Retry-After", String(retryAfter));
+          throw new HttpError(
+            429,
+            "RATE_LIMITED",
+            `Too many attempts. Try again in ${retryAfter} seconds.`,
+          );
+        }
         const credential = existing.accounts.find((a) => a.providerId === "credential");
         const valid =
           credential?.password != null &&

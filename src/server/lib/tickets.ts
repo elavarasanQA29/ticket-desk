@@ -2,6 +2,7 @@
 import { and, asc, eq, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { AttachmentDto, LabelDto, TicketCard, TicketDetail, UserLite } from "@shared/schemas";
+import { removeForeignImages } from "@shared/tiptap";
 import type { Db } from "../db/client";
 import { attachments, labels, projects, ticketLabels, tickets, user } from "../db/schema";
 import { notFound } from "./errors";
@@ -189,7 +190,7 @@ export async function loadDetail(db: Db, orgId: string, ticketId: string): Promi
   return {
     ...card,
     descriptionJson:
-      row.descriptionJson === null ? null : (JSON.parse(row.descriptionJson) as unknown),
+      row.descriptionJson === null ? null : removeForeignImages(JSON.parse(row.descriptionJson)),
     reporter,
     assignedBy: row.assignedById ? (byId.get(row.assignedById) ?? null) : null,
     assignedAt: row.assignedAt,

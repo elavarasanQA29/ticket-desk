@@ -1,7 +1,7 @@
 /**
  * Attachment storage: Cloudflare R2 through its S3-compatible API (signed with aws4fetch).
  *
- * File bytes never pass through the app (Amplify caps responses at ~5.7 MB): after its own
+ * File bytes never pass through the app: after its own
  * permission check the API hands the browser a short-lived signed URL to PUT or GET the object
  * directly. The bucket stays private; its CORS rule must allow PUT with Content-Type from APP_URL.
  */

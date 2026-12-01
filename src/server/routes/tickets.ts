@@ -8,7 +8,7 @@ import {
   type MoveTicketResponse,
   type SearchResult,
 } from "@shared/schemas";
-import { mentionIds, tiptapToText } from "@shared/tiptap";
+import { hasForeignImage, mentionIds, tiptapToText } from "@shared/tiptap";
 import { ticketLabels, tickets } from "../db/schema";
 import { findEditConflict, logActivity, type ActivityEntry } from "../lib/activity";
 import { createTicket } from "../lib/create-ticket";
@@ -175,6 +175,9 @@ export const ticketsRoutes = new Hono<AppEnv>()
       log("title", ticket.title, input.title);
     }
     if (input.descriptionJson !== undefined) {
+      if (hasForeignImage(input.descriptionJson)) {
+        throw invalid("Images in descriptions must be uploaded to the ticket.");
+      }
       const json = input.descriptionJson ? JSON.stringify(input.descriptionJson) : null;
       if (json !== ticket.descriptionJson) {
         changes.descriptionJson = json;

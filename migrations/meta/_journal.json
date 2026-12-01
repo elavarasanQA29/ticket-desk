@@ -36,6 +36,13 @@
       "when": 1795773957703,
       "tag": "0004_default_ticket_type",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796101277206,
+      "tag": "0005_invitation_password_attempts",
+      "breakpoints": true
     }
   ]
 }

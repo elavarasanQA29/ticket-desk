@@ -28,6 +28,10 @@ export const queryKeys = {
   notificationsLatest: ["notifications", "latest"] as const,
   notificationsAll: ["notifications", "all"] as const,
   myWork: ["my-work"] as const,
+  dashboards: ["dashboard"] as const,
+  dashboard: (start: number, end: number) => ["dashboard", start, end] as const,
+  dashboardTickets: (view: "all" | "urgent", page: number) =>
+    ["dashboard", "tickets", view, page] as const,
   /** Prefix of both API key lists (yours in Profile, everyone's in Settings). */
   apiKeys: ["api-keys"] as const,
   apiKeysMine: ["api-keys", "mine"] as const,

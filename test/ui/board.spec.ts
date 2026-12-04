@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { BoardResponse, CommentsResponse } from "@shared/schemas";
 import {
+  createProject,
   createTicket,
   expect,
   json,
@@ -24,18 +25,50 @@ async function board(w: World) {
   return json<BoardResponse>(await w.owner.api.get(`/api/projects/${w.projectId}/board`));
 }
 
-test("logs in with email and password and lands on the board", async ({ page, createWorld }) => {
+test("lands on Dashboard, sees a new ticket immediately and opens a teammate's ticket", async ({
+  page,
+  createWorld,
+}) => {
   test.slow();
   const w = await createWorld();
+  const secondProject = await createProject(w.orgId, w.owner.id, "OPS");
+  const ticket = await createTicket(w.owner, secondProject, {
+    title: "Review invoice",
+    assigneeId: w.admin.id,
+    priority: "urgent",
+  });
   await page.goto("/login");
   await page.getByLabel("Email").fill(w.member.email);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 
-  await page.waitForURL(/\/p\/WEB$/);
-  await expect(column(page, "To Do")).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   const cookies = await page.context().cookies();
   expect(cookies.map((cookie) => cookie.name)).toContain("ticket-desk.session_token");
+
+  const allTickets = page.getByRole("region", { name: "All tickets" });
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  const urgentTicket = attention.getByRole("link", { name: /Review invoice/ });
+  await expect(urgentTicket).toContainText("admin");
+  await expect(urgentTicket).toContainText("To Do");
+  await expect(allTickets.getByRole("link", { name: /Review invoice/ })).toBeVisible();
+  const activity = page.getByRole("region", { name: /recent activity/i });
+  await expect(activity.getByRole("link", { name: /Review invoice/ })).toBeVisible();
+  await page.getByRole("button", { name: /^New\b/ }).click();
+  const dialog = page.getByRole("dialog", { name: "New ticket" });
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Follow up on invoice");
+  await dialog.getByRole("button", { name: /Create ticket/ }).click();
+  await expect(activity.getByRole("link", { name: /Follow up on invoice/ })).toBeVisible();
+  await expect(allTickets.getByRole("link", { name: /Follow up on invoice/ })).toContainText(
+    "Unassigned",
+  );
+  await page.getByRole("link", { name: "My work", exact: true }).click();
+  await expect(page.getByText("Nothing assigned to you.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await urgentTicket.click();
+  await expect(page).toHaveURL(`/p/OPS/t/${ticket.key}`);
+  await expect(page.getByText("No comments yet. Start the conversation.")).toBeVisible();
 });
 
 test("creates a ticket from the New ticket dialog", async ({ page, createWorld }) => {

@@ -9,6 +9,7 @@ test("compile the app routes", async ({ request }) => {
   for (const path of [
     "/",
     "/login",
+    "/dashboard",
     "/invite/warm-up",
     "/projects",
     "/p/WEB",

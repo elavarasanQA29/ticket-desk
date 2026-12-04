@@ -4,6 +4,7 @@ import {
   ChevronsUpDown,
   FolderKanban,
   Inbox,
+  LayoutDashboard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -50,6 +51,7 @@ type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean; bad
 function useNavItems(unread: number): NavItem[] {
   const { role } = useMe();
   return [
+    { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { to: "/my-work", label: "My work", icon: Inbox },
     { to: "/notifications", label: "Notifications", icon: Bell, badge: unread },
     { to: "/projects", label: "Projects", icon: FolderKanban, end: true },

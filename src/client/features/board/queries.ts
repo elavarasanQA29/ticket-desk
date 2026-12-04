@@ -238,6 +238,7 @@ export function useCreateTicket() {
         });
       }
       void queryClient.invalidateQueries({ queryKey: prefix });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.dashboards });
     },
   });
 }

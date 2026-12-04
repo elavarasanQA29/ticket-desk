@@ -1,7 +1,7 @@
 "use client";
 
-import { HomeRoute } from "@/routes/home";
+import { redirect } from "next/navigation";
 
 export default function Page() {
-  return <HomeRoute />;
+  redirect("/dashboard");
 }

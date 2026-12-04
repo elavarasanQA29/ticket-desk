@@ -565,6 +565,43 @@ export const activityResponseSchema = z.object({
 });
 export type ActivityResponse = z.infer<typeof activityResponseSchema>;
 
+export const dashboardResponseSchema = z.object({
+  counts: z.object({
+    todo: z.number().int().nonnegative(),
+    in_progress: z.number().int().nonnegative(),
+    in_review: z.number().int().nonnegative(),
+    done: z.number().int().nonnegative(),
+  }),
+  activity: z.array(
+    activitySchema.pick({ id: true, action: true, field: true, createdAt: true }).extend({
+      newStatus: ticketStatusSchema.nullable(),
+      actorName: z.string(),
+      ticketKey: z.string(),
+      ticketTitle: z.string(),
+      ticketType: ticketTypeSchema,
+    }),
+  ),
+});
+export type DashboardResponse = z.infer<typeof dashboardResponseSchema>;
+
+export const dashboardTicketsResponseSchema = z.object({
+  tickets: z.array(
+    ticketCardSchema
+      .pick({
+        id: true,
+        key: true,
+        title: true,
+        type: true,
+        status: true,
+        priority: true,
+        dueDate: true,
+      })
+      .extend({ assigneeName: z.string().nullable() }),
+  ),
+  hasMore: z.boolean(),
+});
+export type DashboardTicketsResponse = z.infer<typeof dashboardTicketsResponseSchema>;
+
 // ---------- Notifications ----------
 
 export const notificationsQuerySchema = z.object({

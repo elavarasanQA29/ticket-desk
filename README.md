@@ -66,6 +66,23 @@ Next.js serves the React interface and mounts a Hono API. Better Auth manages se
 
 Card positions use fractional ranks. Moving one card can assign a rank between its neighbors without renumbering the whole column. The API checks access before issuing short-lived upload and download URLs, so attachment bytes go directly between the browser and storage.
 
+## Working with main
+
+Create a branch for each change. Push that branch and open a pull request into `main`.
+Run the checks below and review the diff before merging through GitHub.
+
+Install the push guard once per clone from the repository root in Git Bash.
+Use `git config --get core.hooksPath` to check for an override.
+If you already use a custom hooks directory or a pre-push hook, integrate the guard with your existing hook first.
+
+```sh
+cp -n scripts/pre-push .git/hooks/pre-push
+chmod +x .git/hooks/pre-push
+```
+
+The local hook rejects the entire push if any destination is `main`, including force pushes and deletions.
+It cannot enforce reviews or tests on GitHub. Other clones need their own installation.
+
 ## Verify locally
 
 ```sh

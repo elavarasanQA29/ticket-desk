@@ -7,8 +7,9 @@ fixes to older commits or maintain separate release branches.
 
 ## Reporting a vulnerability
 
-Contact **@elavarasanQA29** through an existing private team channel.
-Keep vulnerability details out of GitHub issues, pull requests, and group chats.
+Report it privately through GitHub: open the
+[new advisory form](https://github.com/elavarasanQA29/ticket-desk/security/advisories/new).
+Keep vulnerability details out of public issues and pull requests.
 
 Please include the affected feature, the steps to reproduce the problem,
 and what someone could do as a result. If you know the affected commit or
@@ -18,7 +19,7 @@ and personal or customer information from examples and screenshots.
 ## What happens next
 
 The maintainer will review your report and may ask for more information.
-You will receive updates in the same private channel when the status changes.
+You will receive updates in the same private report when the status changes.
 There is no fixed response or resolution deadline.
 
 If the report is accepted, the maintainer will share the next steps and let

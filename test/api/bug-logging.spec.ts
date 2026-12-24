@@ -266,7 +266,11 @@ test("members create, list and revoke only their own keys", async ({ createWorld
   expect(await listMine(w.member.api)).toEqual([memberKey.apiKey]);
   expect(await listMine(w.admin.api)).toEqual([adminKey.apiKey]);
   // Someone else's key looks like it doesn't exist.
-  await expectError(await w.member.api.delete(`${KEY_PATH}/${adminKey.apiKey.id}`), 404, "NOT_FOUND");
+  await expectError(
+    await w.member.api.delete(`${KEY_PATH}/${adminKey.apiKey.id}`),
+    404,
+    "NOT_FOUND",
+  );
   await expectError(await w.member.api.get(`${KEY_PATH}/all`), 403, "FORBIDDEN");
   expect(await listMine(w.admin.api)).toEqual([adminKey.apiKey]);
 
@@ -288,8 +292,14 @@ test("admins and owners see every key with its owner and can revoke any of them"
     expect(all.keys).toHaveLength(2);
     expect(all.keys).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ id: ownerKey.apiKey.id, owner: expect.objectContaining({ id: w.owner.id }) }),
-        expect.objectContaining({ id: memberKey.apiKey.id, owner: expect.objectContaining({ id: w.member.id }) }),
+        expect.objectContaining({
+          id: ownerKey.apiKey.id,
+          owner: expect.objectContaining({ id: w.owner.id }),
+        }),
+        expect.objectContaining({
+          id: memberKey.apiKey.id,
+          owner: expect.objectContaining({ id: w.member.id }),
+        }),
       ]),
     );
   }
@@ -346,10 +356,13 @@ test("helper script creates a ticket and reports a revoked key without echoing i
   const file = testInfo.outputPath("bug.json");
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify(newBug(w)));
-  const env: NodeJS.ProcessEnv = { ...process.env, TICKET_DESK_API_URL: baseURL, TICKET_DESK_API_KEY: key };
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    TICKET_DESK_API_URL: baseURL,
+    TICKET_DESK_API_KEY: key,
+  };
   delete env.FORCE_COLOR;
-  const run = () =>
-    promisify(execFile)(process.execPath, ["scripts/log-bug.mjs", file], { env });
+  const run = () => promisify(execFile)(process.execPath, ["scripts/log-bug.mjs", file], { env });
   const result = await run();
   expect(result.stdout.trim()).toBe(`Created WEB-1: ${baseURL ?? ""}/p/WEB/t/WEB-1`);
   expect(result.stderr).toBe("");
@@ -359,4 +372,37 @@ test("helper script creates a ticket and reports a revoked key without echoing i
     stdout: "",
     stderr: "Failed (401): Invalid API key.\n",
   });
+});
+
+test("helper script accepts a report on stdin and shows API validation errors", async ({
+  createWorld,
+  baseURL,
+}) => {
+  const w = await createWorld();
+  const { key } = await makeKey(w.owner.api);
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    TICKET_DESK_API_URL: baseURL,
+    TICKET_DESK_API_KEY: key,
+  };
+  delete env.FORCE_COLOR;
+  const run = (body: string) => {
+    const result = promisify(execFile)(process.execPath, ["scripts/log-bug.mjs", "-"], { env });
+    result.child.stdin?.end(body, "utf8");
+    return result;
+  };
+
+  await expect(run("{")).rejects.toMatchObject({
+    code: 1,
+    stdout: "",
+    stderr: expect.stringMatching(/^Failed \(400\): /),
+  });
+  await expectNoTickets(w);
+
+  const title = "Échec de la connexion dans Safari";
+  const result = await run(JSON.stringify({ ...newBug(w), title }));
+  expect(result.stdout.trim()).toBe(`Created WEB-1: ${baseURL ?? ""}/p/WEB/t/WEB-1`);
+  expect(result.stderr).toBe("");
+  const ticket = await db.query.tickets.findFirst({ where: eq(tickets.organizationId, w.orgId) });
+  expect(ticket?.title).toBe(title);
 });

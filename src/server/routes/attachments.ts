@@ -17,10 +17,10 @@ import { requireSession } from "../lib/session";
 import { parseJson } from "../lib/validate";
 import type { AppEnv } from "../types";
 
-const tooLarge = () => new HttpError(413, "FILE_TOO_LARGE", FILE_TOO_LARGE_MESSAGE);
+export const tooLarge = () => new HttpError(413, "FILE_TOO_LARGE", FILE_TOO_LARGE_MESSAGE);
 
 /** Original name, kept for display: no path, no control characters, at most 255 characters. */
-function cleanFileName(name: string): string {
+export function cleanFileName(name: string): string {
   const base = name.split(/[/\\]/).pop() ?? "";
   // eslint-disable-next-line no-control-regex -- stripping control characters is the point
   const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, "").trim();
@@ -28,7 +28,7 @@ function cleanFileName(name: string): string {
 }
 
 /** File name part of the R2 key: ASCII letters, digits, dot, dash and underscore only. */
-function safeKeyName(name: string): string {
+export function safeKeyName(name: string): string {
   const safe = name
     .replace(/[^A-Za-z0-9._-]+/g, "_")
     .replace(/^[._]+/, "")
@@ -37,7 +37,7 @@ function safeKeyName(name: string): string {
 }
 
 /** `type/subtype` in lower case, or a generic binary type for anything odd. */
-function cleanContentType(type: string): string {
+export function cleanContentType(type: string): string {
   const value = type.split(";")[0]?.trim().toLowerCase() ?? "";
   return /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/.test(value)
     ? value
@@ -45,7 +45,7 @@ function cleanContentType(type: string): string {
 }
 
 /** RFC 6266 header with an ASCII fallback and the full UTF-8 name. */
-function contentDisposition(type: "inline" | "attachment", fileName: string): string {
+export function contentDisposition(type: "inline" | "attachment", fileName: string): string {
   const ascii = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
   const encoded = encodeURIComponent(fileName).replace(
     /['()*]/g,

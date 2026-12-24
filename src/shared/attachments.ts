@@ -3,6 +3,14 @@
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 /** Max files picked, dropped or pasted in one go. The server takes one file per request. */
 export const MAX_FILES_PER_UPLOAD = 20;
+/** Types an API key may attach as bug evidence (POST /api/v1/tickets/:key/attachments). */
+export const BUG_EVIDENCE_TYPES: readonly string[] = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "video/webm",
+  "video/mp4",
+];
 export const FILE_TOO_LARGE_MESSAGE = "That file is over 25 MB. Try compressing it.";
 
 export type PreviewKind = "image" | "pdf" | "video" | "audio" | "file";

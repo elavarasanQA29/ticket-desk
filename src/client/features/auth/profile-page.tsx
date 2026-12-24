@@ -4,7 +4,13 @@ import { useState, type ReactNode, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { okResponseSchema } from "@shared/api";
-import { DEFAULT_TICKET_TYPES, defaultTicketTypeSchema, PASSWORD_MAX, PASSWORD_MIN, personNameSchema } from "@shared/schemas";
+import {
+  DEFAULT_TICKET_TYPES,
+  defaultTicketTypeSchema,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  personNameSchema,
+} from "@shared/schemas";
 import { UserAvatar } from "@/components/user-avatar";
 import { TYPE_META } from "@/features/board/ticket-meta";
 import { MyApiKeys } from "@/features/api-keys/api-keys";
@@ -35,10 +41,7 @@ export function ProfilePage() {
       <TicketTypeSection />
       <PasswordSection />
       <ThemeSection />
-      <Section
-        title="API keys"
-        description="Let AI tools log bug tickets for you. Tickets they create show you as the reporter."
-      >
+      <Section title="API keys">
         <MyApiKeys />
       </Section>
       <SessionsSection />
@@ -133,7 +136,10 @@ function TicketTypeSection() {
   });
 
   return (
-    <Section title="Default ticket type" description="Used for your new tickets, including Quick Add.">
+    <Section
+      title="Default ticket type"
+      description="Used for your new tickets, including Quick Add."
+    >
       <select
         aria-label="Default ticket type"
         className="h-9 self-start rounded-input border bg-surface px-3 focus-visible:ring-2 focus-visible:ring-ring"
@@ -144,7 +150,9 @@ function TicketTypeSection() {
         }}
       >
         {DEFAULT_TICKET_TYPES.map((type) => (
-          <option key={type} value={type}>{TYPE_META[type].label}</option>
+          <option key={type} value={type}>
+            {TYPE_META[type].label}
+          </option>
         ))}
       </select>
       <FormError message={save.isError ? save.error.message : null} />

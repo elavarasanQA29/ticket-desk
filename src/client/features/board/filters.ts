@@ -11,8 +11,9 @@ import {
  */
 export type BoardFilters = {
   q: string;
-  /** User ids, or "me" ("Only my tickets"). */
+  /** User ids, or "me" ("Assigned to me"). */
   assignee: string[];
+  relatedToMe: boolean;
   type: TicketType[];
   priority: TicketPriority[];
   label: string[];
@@ -20,7 +21,7 @@ export type BoardFilters = {
 };
 
 const LIST_KEYS = ["assignee", "type", "priority", "label"] as const;
-const FLAG_KEYS = ["subtasks"] as const;
+const FLAG_KEYS = ["relatedToMe", "subtasks"] as const;
 /** Every URL param the filters own. Other params are left alone. */
 const FILTER_KEYS = ["q", ...LIST_KEYS, ...FLAG_KEYS] as const;
 
@@ -46,6 +47,7 @@ export function filtersFromParams(params: URLSearchParams): BoardFilters {
   return {
     q: (params.get("q") ?? "").trim().slice(0, 200),
     assignee: list(params, "assignee"),
+    relatedToMe: params.get("relatedToMe") === "1",
     type: oneOf(TICKET_TYPES, list(params, "type")),
     priority: oneOf(TICKET_PRIORITIES, list(params, "priority")),
     label: list(params, "label"),
@@ -77,6 +79,7 @@ export function hasActiveFilters(f: BoardFilters): boolean {
   return (
     f.q !== "" ||
     f.assignee.length > 0 ||
+    f.relatedToMe ||
     f.type.length > 0 ||
     f.priority.length > 0 ||
     f.label.length > 0 ||
@@ -88,6 +91,7 @@ export function hasActiveFilters(f: BoardFilters): boolean {
 export const clearedFilters = (): BoardFilters => ({
   q: "",
   assignee: [],
+  relatedToMe: false,
   type: [],
   priority: [],
   label: [],

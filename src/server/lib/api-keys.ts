@@ -49,11 +49,7 @@ export async function authenticateApiKey(db: Db, authorization: string | undefin
         .from(member)
         .innerJoin(user, eq(user.id, member.userId))
         .where(
-          and(
-            eq(member.organizationId, orgId),
-            eq(member.userId, apiKeys.userId),
-            activeUser(now),
-          ),
+          and(eq(member.organizationId, orgId), eq(member.userId, apiKeys.userId), activeUser(now)),
         ),
     ),
   );
@@ -61,7 +57,6 @@ export async function authenticateApiKey(db: Db, authorization: string | undefin
     isNull(apiKeys.rateWindowStartedAt),
     lte(apiKeys.rateWindowStartedAt, now - WINDOW_MS),
   );
-
   // Qualify and consume a request in one UPDATE so concurrent requests share the same limit.
   const [allowed] = await db
     .update(apiKeys)
@@ -71,7 +66,12 @@ export async function authenticateApiKey(db: Db, authorization: string | undefin
       lastUsedAt: sql`greatest(${apiKeys.lastUsedAt}, ${now}::bigint)`,
     })
     .where(and(scope, or(newWindow, sql`${apiKeys.rateRequestCount} < ${REQUEST_LIMIT}`)))
-    .returning({ name: apiKeys.name, userId: apiKeys.userId });
+    .returning({
+      id: apiKeys.id,
+      name: apiKeys.name,
+      userId: apiKeys.userId,
+      bugWorkflow: apiKeys.bugWorkflow,
+    });
   if (allowed) return { orgId, ...allowed };
 
   const [limited] = await db

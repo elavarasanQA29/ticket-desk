@@ -170,8 +170,9 @@ export function useUpdateTicket(
         ),
       );
     },
-    onSettled: () => {
+    onSettled: (_data, _error, { body }) => {
       void qc.invalidateQueries({ queryKey: queryKeys.activity(ticket.id) });
+      if (body.claimUnassigned) void qc.invalidateQueries({ queryKey: detailKey });
     },
     onError: (err, vars, context) => {
       if (context) restore(qc, context.snap);

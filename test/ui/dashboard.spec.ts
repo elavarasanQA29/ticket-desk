@@ -88,7 +88,7 @@ test("Needs attention can retry independently of dashboard activity", async ({ p
   await expect(attention.getByText("No open urgent tickets across active projects.")).toBeVisible();
 });
 
-test("Dashboard opens first, filters by local dates and adapts to the sidebar theme", async ({
+test("Dashboard prioritizes large status cards and adapts to dates, theme, and screen size", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -140,12 +140,26 @@ test("Dashboard opens first, filters by local dates and adapts to the sidebar th
   );
 
   const summary = page.getByRole("region", { name: /tickets updated/i });
+  const attention = page.getByRole("region", { name: "Needs attention" });
   const tickets = page.getByRole("region", { name: "All tickets" });
   const activity = page.getByRole("region", { name: /recent activity/i });
-  await expect(summary).toBeVisible();
-  const desktopTickets = await tickets.boundingBox();
+  await expect(summary.locator("dt")).toHaveText(["To Do", "In Progress", "QA review", "Done"]);
   const desktopSummary = await summary.boundingBox();
-  expect(desktopTickets?.x).toBeLessThan(desktopSummary?.x ?? 0);
+  const desktopAttention = await attention.boundingBox();
+  const desktopTickets = await tickets.boundingBox();
+  const desktopActivity = await activity.boundingBox();
+  expect(desktopSummary?.y).toBeLessThan(desktopAttention?.y ?? 0);
+  expect(desktopAttention?.y).toBeLessThan(desktopTickets?.y ?? 0);
+  expect(desktopTickets?.x).toBeLessThan(desktopActivity?.x ?? 0);
+  const statusGrid = summary.locator("dl");
+  const columns = () =>
+    statusGrid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  expect(await columns()).toBe(4);
+  const countSize = await summary
+    .locator("dd")
+    .first()
+    .evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  expect(countSize).toBeGreaterThanOrEqual(32);
   for (const period of periods) {
     const button = page.getByRole("button", { name: period.label, exact: true });
     if (period.label !== "Today") await button.click();
@@ -163,10 +177,15 @@ test("Dashboard opens first, filters by local dates and adapts to the sidebar th
   await nav.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(title).toHaveCSS("color", lightText);
   await page.setViewportSize({ width: 375, height: 812 });
-  const mobileTickets = await tickets.boundingBox();
+  await expect.poll(columns).toBe(2);
   const mobileSummary = await summary.boundingBox();
+  const mobileAttention = await attention.boundingBox();
+  const mobileTickets = await tickets.boundingBox();
+  const mobileActivity = await activity.boundingBox();
   expect(mobileTickets?.x).toBe(mobileSummary?.x);
-  expect(mobileSummary?.y).toBeGreaterThan(mobileTickets?.y ?? 0);
+  expect(mobileSummary?.y).toBeLessThan(mobileAttention?.y ?? 0);
+  expect(mobileAttention?.y).toBeLessThan(mobileTickets?.y ?? 0);
+  expect(mobileTickets?.y).toBeLessThan(mobileActivity?.y ?? 0);
   const main = page.getByRole("main");
   expect(await main.evaluate((el) => el.scrollWidth)).toBe(
     await main.evaluate((el) => el.clientWidth),

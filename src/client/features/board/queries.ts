@@ -213,14 +213,17 @@ export function useCreateTicket() {
       const prefix = queryKeys.boards(projectId);
       for (const [key] of queryClient.getQueriesData<BoardResponse>({ queryKey: prefix })) {
         const filters = key[2] as BoardFilters;
+        const matchesPerson =
+          filters.assignee.some((id) => (id === "me" ? user.id : id) === card.assignee?.id) ||
+          (filters.relatedToMe &&
+            [card.assignee?.id, detail.reporter.id, detail.assignedBy?.id].includes(user.id));
         if (
           (!filters.subtasks && card.type === "subtask") ||
           (filters.type.length && !filters.type.includes(card.type)) ||
           (filters.priority.length && !filters.priority.includes(card.priority)) ||
           (filters.label.length &&
             !card.labels.some((label) => filters.label.includes(label.id))) ||
-          (filters.assignee.length &&
-            !filters.assignee.some((id) => (id === "me" ? user.id : id) === card.assignee?.id)) ||
+          ((filters.assignee.length > 0 || filters.relatedToMe) && !matchesPerson) ||
           (filters.q &&
             !card.title.toLowerCase().includes(filters.q.toLowerCase()) &&
             card.key.toLowerCase() !== filters.q.toLowerCase())

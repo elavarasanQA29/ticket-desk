@@ -84,7 +84,7 @@ export function NotificationBell() {
                     onOpen={() => {
                       setOpen(false);
                     }}
-                    className={cn(n.readAt === null && "bg-surface-2")}
+                    className={cn(n.readAt === null && "bg-muted")}
                   />
                 </li>
               ))}

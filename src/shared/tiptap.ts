@@ -1,5 +1,7 @@
 /** Helpers for Tiptap JSON documents, used by both client and server. */
 
+import type { TiptapDoc } from "./schemas";
+
 type Node = { type?: unknown; text?: unknown; content?: unknown; attrs?: unknown };
 
 const BLOCK_TYPES = new Set([
@@ -36,6 +38,21 @@ export function tiptapToText(doc: unknown): string {
     .join("")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+/** Plain text as a Tiptap document, one paragraph per line; `null` if the text is blank. */
+export function textToTiptap(text: string): TiptapDoc | null {
+  if (!text.trim()) return null;
+  return {
+    type: "doc",
+    content: text
+      .split(/\r?\n/)
+      .map((line) =>
+        line
+          ? { type: "paragraph", content: [{ type: "text", text: line }] }
+          : { type: "paragraph" },
+      ),
+  };
 }
 
 /** Walk every node of a Tiptap document. */

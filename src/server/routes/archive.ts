@@ -15,7 +15,7 @@ import { projectIdParam } from "./params";
 
 /**
  * Mounted at /api/projects/:projectId/archive (session checked by the parent router).
- * Done tickets that left the board (finished more than 14 days ago), newest finished first.
+ * Done tickets that left the board, newest finished first.
  * Subtasks are left out, like on the board: they show inside their parent ticket.
  */
 export const archiveRoutes = new Hono<AppEnv>().get("/", async (c) => {

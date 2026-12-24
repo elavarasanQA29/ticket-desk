@@ -55,6 +55,28 @@ test("rejects outside images and keeps older descriptions editable", async ({ cr
   });
 });
 
+test("filters the board by my ticket relationships and selected assignees", async ({
+  createWorld,
+}) => {
+  const w = await createWorld();
+  const assigned = await createTicket(w.owner, w.projectId, { assigneeId: w.member.id });
+  const reported = await createTicket(w.member, w.projectId);
+  const teammate = await createTicket(w.owner, w.projectId, { assigneeId: w.admin.id });
+  await createTicket(w.owner, w.projectId);
+
+  const path = `/api/projects/${w.projectId}/board`;
+  const related = await json<BoardResponse>(await w.member.api.get(`${path}?relatedToMe=1`));
+  expect(related.columns.todo.map((t) => t.id)).toEqual([assigned.id, reported.id]);
+
+  const combined = await json<BoardResponse>(
+    await w.member.api.get(`${path}?relatedToMe=1&assignee=${w.admin.id}`),
+  );
+  expect(combined.columns.todo.map((t) => t.id)).toEqual([assigned.id, reported.id, teammate.id]);
+
+  const assigneeOnly = await json<BoardResponse>(await w.member.api.get(`${path}?assignee=me`));
+  expect(assigneeOnly.columns.todo.map((t) => t.id)).toEqual([assigned.id]);
+});
+
 test.describe("ticket number allocation", () => {
   test("gives parallel creates unique, consecutive numbers", async ({ createWorld }) => {
     const w = await createWorld();
@@ -261,7 +283,7 @@ test.describe("organization scoping", () => {
         })
       ).status(),
     ).toBe(404);
-    expect((await asB.get(`/api/projects/${a.projectId}/board`)).status()).toBe(404);
+    expect((await asB.get(`/api/projects/${a.projectId}/board?relatedToMe=1`)).status()).toBe(404);
     expect((await asB.get(`/api/projects/${a.projectId}/labels`)).status()).toBe(404);
     expect(
       (await asB.post(`/api/projects/${a.projectId}/tickets`, { data: { title: "x" } })).status(),

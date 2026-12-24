@@ -11,6 +11,14 @@ const MAX_ROWS = 500;
 
 const parse = (value: string | null): unknown => (value === null ? null : JSON.parse(value));
 
+/** A "created" row keeps the API key's record id for evidence uploads; members don't see it. */
+function hideApiKeyId(value: unknown): unknown {
+  if (!value || typeof value !== "object" || !("apiKeyId" in value)) return value;
+  const shown: Record<string, unknown> = { ...value };
+  delete shown.apiKeyId;
+  return shown;
+}
+
 /**
  * GET /api/tickets/:id/activity — newest first, with the actor. Values are ids; the client resolves
  * names from the members and labels lists. Parent tickets are resolved here (`ticketKeys`) because
@@ -32,7 +40,7 @@ export const ticketActivityRoutes = new Hono<AppEnv>().get("/", async (c) => {
     action: row.action,
     field: row.field,
     oldValue: parse(row.oldValue),
-    newValue: parse(row.newValue),
+    newValue: hideApiKeyId(parse(row.newValue)),
     actor: { id: actor.id, name: actor.name, email: actor.email, image: actor.image },
     createdAt: row.createdAt,
   }));

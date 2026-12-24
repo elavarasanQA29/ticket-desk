@@ -21,7 +21,7 @@
     "noUncheckedSideEffectImports": true,
     "noUncheckedIndexedAccess": true,
     "erasableSyntaxOnly": true,
-    "types": ["node"],
+    "types": ["node", "next", "next/image-types/global"],
     "plugins": [{ "name": "next" }],
     "paths": {
       "@/*": ["./src/client/*"],
@@ -29,6 +29,15 @@
       "@server/*": ["./src/server/*"]
     }
   },
-  "include": ["next-env.d.ts", "src", "scripts", "test", "*.ts", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", ".next"]
+  "include": [
+    "next-env.d.ts",
+    "src",
+    "scripts",
+    "test",
+    "*.ts",
+    ".next/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
+    ".next-test/types/**/*.ts"
+  ],
+  "exclude": ["node_modules", ".next", ".next-dev", ".next-test"]
 }

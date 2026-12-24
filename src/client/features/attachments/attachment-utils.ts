@@ -16,7 +16,7 @@ export const isViewable = (a: AttachmentDto) => {
   return kind === "image" || kind === "video" || kind === "audio";
 };
 
-export const downloadUrl = (a: AttachmentDto) => `${a.url}?download=1`;
+export const downloadUrl = (a: Pick<AttachmentDto, "url">) => `${a.url}?download=1`;
 
 export const FILE_ICONS = {
   pdf: FileText,

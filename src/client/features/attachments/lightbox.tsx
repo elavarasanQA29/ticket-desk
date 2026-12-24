@@ -18,7 +18,7 @@ export function Lightbox({
   index,
   onIndexChange,
 }: {
-  items: AttachmentDto[];
+  items: Pick<AttachmentDto, "id" | "url" | "fileName" | "contentType">[];
   /** null = closed */
   index: number | null;
   onIndexChange: (index: number | null) => void;
@@ -112,7 +112,11 @@ export function Lightbox({
                     size="icon-sm"
                     className="text-white hover:bg-white/10 hover:text-white"
                   >
-                    <a href={downloadUrl(item)} download={item.fileName} aria-label="Download">
+                    <a
+                      href={item.url.startsWith("blob:") ? item.url : downloadUrl(item)}
+                      download={item.fileName}
+                      aria-label="Download"
+                    >
                       <Download aria-hidden />
                     </a>
                   </Button>

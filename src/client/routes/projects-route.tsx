@@ -114,7 +114,7 @@ export function ProjectsRoute() {
                 className="flex h-full flex-col gap-1 rounded-card border bg-surface p-4 pr-12 transition-shadow hover:shadow-hover"
               >
                 <span className="flex items-center gap-2">
-                  <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                  <span className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                     {project.key}
                   </span>
                   <span className="truncate font-medium">{project.name}</span>
@@ -480,7 +480,7 @@ function ArchivedProjects() {
             <ul className="divide-y">
               {archived.data.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-3 py-2">
-                  <span className="rounded-sm bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
+                  <span className="rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-muted-foreground">
                     {p.key}
                   </span>
                   <span className="truncate">{p.name}</span>

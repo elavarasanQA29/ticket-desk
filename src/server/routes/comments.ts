@@ -14,14 +14,19 @@ import { attachments, comments, tickets, user } from "../db/schema";
 import { logActivity } from "../lib/activity";
 import { forbidden, notFound } from "../lib/errors";
 import { notify } from "../lib/notify";
-import { filterMembers, getTicket, invalid, isAdmin } from "../lib/permissions";
+import { filterMembers, getTicket, invalid, isAdmin, type TicketRow } from "../lib/permissions";
 import { requireSession } from "../lib/session";
 import { parseJson } from "../lib/validate";
 import type { AppEnv } from "../types";
 
 type CommentRow = typeof comments.$inferSelect;
 
-const lite = (u: { id: string; name: string; email: string; image?: string | null }): UserLite => ({
+export const lite = (u: {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+}): UserLite => ({
   id: u.id,
   name: u.name,
   email: u.email,
@@ -96,6 +101,64 @@ async function getComment(db: Db, orgId: string, id: string) {
   return row;
 }
 
+/** Adds a comment by `author` to an alive ticket of the organization (activity + notifications). */
+export async function createComment(
+  db: Db,
+  orgId: string,
+  ticket: TicketRow,
+  author: UserLite,
+  bodyJson: TiptapDoc,
+): Promise<CommentDto> {
+  const text = bodyText(bodyJson);
+  const mentioned = await filterMembers(db, orgId, mentionIds(bodyJson));
+
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  const row: CommentRow = {
+    id,
+    organizationId: orgId,
+    ticketId: ticket.id,
+    authorId: author.id,
+    bodyJson: JSON.stringify(bodyJson),
+    bodyText: text,
+    createdAt: now,
+    editedAt: null,
+    deletedAt: null,
+  };
+  await db.transaction(async (tx) => {
+    await tx.insert(comments).values(row);
+    await tx
+      .update(tickets)
+      .set({ commentCount: sql`${tickets.commentCount} + 1`, updatedAt: now })
+      .where(and(eq(tickets.id, ticket.id), eq(tickets.organizationId, orgId)));
+    await linkImages(tx, orgId, ticket.id, id, bodyJson);
+    await logActivity(
+      tx,
+      [
+        {
+          orgId,
+          ticketId: ticket.id,
+          actorId: author.id,
+          action: "commented",
+          newValue: { commentId: id },
+        },
+      ],
+      now,
+    );
+  });
+
+  await notify(
+    {
+      db,
+      orgId,
+      actorId: author.id,
+      ticket: { id: ticket.id, reporterId: ticket.reporterId, assigneeId: ticket.assigneeId },
+    },
+    [{ type: "commented", commentId: id, mentionedIds: mentioned }],
+  );
+  return toDto(row, author);
+}
+
 /** Mounted at /api/tickets/:id/comments (session checked by ticketsRoutes). */
 export const ticketCommentsRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
@@ -120,54 +183,7 @@ export const ticketCommentsRoutes = new Hono<AppEnv>()
     const { bodyJson } = await parseJson(c, commentBodySchema);
     const { db, orgId, user: me } = c.var;
     const ticket = await getTicket(db, orgId, c.req.param("id") ?? "");
-    const text = bodyText(bodyJson);
-    const mentioned = await filterMembers(db, orgId, mentionIds(bodyJson));
-
-    const id = crypto.randomUUID();
-    const now = Date.now();
-    const row: CommentRow = {
-      id,
-      organizationId: orgId,
-      ticketId: ticket.id,
-      authorId: me.id,
-      bodyJson: JSON.stringify(bodyJson),
-      bodyText: text,
-      createdAt: now,
-      editedAt: null,
-      deletedAt: null,
-    };
-    await db.transaction(async (tx) => {
-      await tx.insert(comments).values(row);
-      await tx
-        .update(tickets)
-        .set({ commentCount: sql`${tickets.commentCount} + 1`, updatedAt: now })
-        .where(and(eq(tickets.id, ticket.id), eq(tickets.organizationId, orgId)));
-      await linkImages(tx, orgId, ticket.id, id, bodyJson);
-      await logActivity(
-        tx,
-        [
-          {
-            orgId,
-            ticketId: ticket.id,
-            actorId: me.id,
-            action: "commented",
-            newValue: { commentId: id },
-          },
-        ],
-        now,
-      );
-    });
-
-    await notify(
-      {
-        db,
-        orgId,
-        actorId: me.id,
-        ticket: { id: ticket.id, reporterId: ticket.reporterId, assigneeId: ticket.assigneeId },
-      },
-      [{ type: "commented", commentId: id, mentionedIds: mentioned }],
-    );
-    return c.json(toDto(row, lite(me)), 201);
+    return c.json(await createComment(db, orgId, ticket, lite(me), bodyJson), 201);
   });
 
 /** /api/comments/:id — edit (author only) and delete (author or admin). */

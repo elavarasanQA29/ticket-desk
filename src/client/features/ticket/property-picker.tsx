@@ -116,10 +116,13 @@ export function PropertyPicker({
           {trigger}
         </PropertyButton>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-64 p-0">
-        <Command label={label} filter={matchKeywords}>
+      <PopoverContent
+        align="start"
+        className="flex max-h-(--radix-popover-content-available-height) w-64 flex-col p-0"
+      >
+        <Command label={label} filter={matchKeywords} className="h-auto min-h-0">
           <CommandInput placeholder={searchPlaceholder} />
-          <CommandList>
+          <CommandList className="min-h-0">
             <CommandEmpty>{emptyText}</CommandEmpty>
             {visibleGroups.map((group, i) => (
               <div key={group.heading ?? i}>

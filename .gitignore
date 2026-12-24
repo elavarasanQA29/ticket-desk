@@ -1,6 +1,9 @@
 # deps / build
 node_modules
 .next
+.next-dev
+.next-test
+next-env.d.ts
 *.tsbuildinfo
 
 # Playwright output

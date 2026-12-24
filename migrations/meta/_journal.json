@@ -43,6 +43,13 @@
       "when": 1796101277206,
       "tag": "0005_invitation_password_attempts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798091289519,
+      "tag": "0006_bug_workflow_keys",
+      "breakpoints": true
     }
   ]
 }

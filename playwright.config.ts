@@ -15,10 +15,16 @@ for (const key of [
 ]) {
   if (!testEnv[key]) throw new Error(`Set ${key} in .env.test (see .env.example).`);
 }
+// Set by test/support/run-bug-evidence-tests.mjs to use temporary local storage instead of R2.
+const localStorageUrl = process.env.TICKET_DESK_TEST_STORAGE_URL;
+if (localStorageUrl) testEnv.R2_S3_API_ENDPOINT = localStorageUrl;
 Object.assign(process.env, testEnv);
 
 /** The e2e dev server (`npm run test:server`): own port, own database and bucket from .env.test. */
 const BASE_URL = "http://localhost:5199";
+/** Stands in for Zoho CPaaS, so tests never send real email. */
+const MAIL_PORT = 5198;
+const MAIL_URL = `http://localhost:${MAIL_PORT}`;
 
 export default defineConfig({
   testDir: "./test",
@@ -49,11 +55,29 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm run test:server",
-    url: `${BASE_URL}/api/health`,
-    // Always start our own server: a reused one could be someone else's dev server on this port.
-    reuseExistingServer: false,
-    timeout: 180_000,
-  },
+  webServer: [
+    {
+      command: "node test/support/mail-server.mjs",
+      env: { PORT: String(MAIL_PORT) },
+      url: `${MAIL_URL}/health`,
+      reuseExistingServer: false,
+    },
+    {
+      // `test:server` always takes the bucket from .env.test, so local storage starts Next itself.
+      command: localStorageUrl
+        ? "npx next dev --turbo --hostname 127.0.0.1 --port 5199"
+        : "npm run test:server",
+      // These win over .env files: `next dev` also reads .env, which may hold the real Zoho key.
+      env: {
+        TICKET_DESK_TEST_BUILD: "1",
+        ZOHO_CPAAS_API_KEY: "Zoho-enczapikey test-key",
+        ZOHO_CPAAS_API_URL: `${MAIL_URL}/v1.1/email`,
+        ASSIGNMENT_EMAIL_FROM: "noreply@example.com",
+      },
+      url: `${BASE_URL}/api/health`,
+      // Always start our own server: a reused one could be someone else's dev server on this port.
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
+  ],
 });

@@ -29,7 +29,7 @@ test.describe("search by bare ticket number", () => {
     for (const q of ["2", "%232"]) {
       const res = await json<SearchResult[]>(await w.member.api.get(`/api/search?q=${q}`));
       const keys = res.map((r) => r.key);
-      expect(keys.slice(0, 2).sort()).toEqual(["WEB-2", "OPS-2"]);
+      expect(keys.slice(0, 2).sort()).toEqual(["OPS-2", "WEB-2"]);
       expect(keys.slice(2)).toEqual(q === "2" ? ["WEB-3"] : []);
     }
 

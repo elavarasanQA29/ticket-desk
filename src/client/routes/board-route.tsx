@@ -183,7 +183,7 @@ function ProjectBoard({
       <h1 className="sr-only">
         {project.name} {view === "list" ? "list" : "board"}
       </h1>
-      <div className="flex shrink-0 items-center gap-3 px-4 pt-3">
+      <div className="flex shrink-0 flex-wrap items-start gap-3 px-4 pt-3">
         <FiltersBar project={project} filters={filters} onChange={onFiltersChange} />
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {view === "list" ? <ListSortSelect sort={sort} onChange={onSortChange} /> : null}

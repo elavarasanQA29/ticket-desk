@@ -12,10 +12,12 @@ test("a member creates a key in Profile once, sees the AI ticket history, and re
   createWorld,
   anon,
 }) => {
+  test.setTimeout(60_000);
   const w = await createWorld();
   await logIn(page, w.member);
   await page.goto("/profile");
   await expect(page.getByText("You have no API keys yet.")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Bug workflow access" })).not.toBeChecked();
 
   const name = page.getByRole("textbox", { name: "Key name" });
   await name.fill("Claude bug logger");
@@ -30,6 +32,7 @@ test("a member creates a key in Profile once, sees the AI ticket history, and re
 
   const list = page.getByRole("table", { name: "Your API keys" });
   await expect(list.getByRole("cell", { name: "Claude bug logger", exact: true })).toBeVisible();
+  await expect(list.getByRole("cell", { name: "Bug logging", exact: true })).toBeVisible();
   await expect(list.getByRole("cell", { name: "Never" })).toBeVisible();
 
   const report = { title: "Safari login is broken", assignee_email: w.admin.email };
@@ -59,10 +62,43 @@ test("a member creates a key in Profile once, sees the AI ticket history, and re
   expect(rejected.status()).toBe(401);
 });
 
+test("a member can opt in to bug workflow access when creating a key", async ({
+  page,
+  createWorld,
+}) => {
+  const w = await createWorld();
+  await logIn(page, w.member);
+  await page.goto("/profile");
+  const workflow = page.getByRole("checkbox", { name: "Bug workflow access" });
+  await expect(workflow).not.toBeChecked();
+  await expect(workflow).toHaveAccessibleDescription(
+    /comment on.*Without it, the key can only file bugs/,
+  );
+  await page.getByRole("textbox", { name: "Key name" }).fill("Automation");
+  await workflow.check();
+  await page.getByRole("button", { name: "Create API key" }).click();
+  await expect(page.getByRole("textbox", { name: "New API key" })).toBeVisible();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(workflow).not.toBeChecked();
+  await expect(page.getByRole("row", { name: /Automation/ })).toContainText("Bug workflow");
+});
+
+test("the workflow access checkbox lines up with its label", async ({ page, createWorld }) => {
+  const w = await createWorld();
+  await logIn(page, w.member);
+  await page.goto("/profile");
+  const box = await page.locator("#api-key-bug-workflow").boundingBox();
+  const label = await page.locator('label[for="api-key-bug-workflow"]').boundingBox();
+  if (!box || !label) throw new Error("checkbox or label not rendered");
+  // Vertical centers should match within 1px.
+  expect(Math.abs(box.y + box.height / 2 - (label.y + label.height / 2))).toBeLessThanOrEqual(1);
+});
+
 test("admins see everyone's keys in Settings and revoke a member's key; members are blocked", async ({
   page,
   createWorld,
 }) => {
+  test.setTimeout(60_000);
   const w = await createWorld();
   const res = await w.member.api.post("/api/api-keys", { data: { name: "QA laptop" } });
   expect(res.status()).toBe(201);

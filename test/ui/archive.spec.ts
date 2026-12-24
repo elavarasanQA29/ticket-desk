@@ -26,28 +26,31 @@ test("old Done tickets are on the Archive page, can be searched and reopened", a
 }) => {
   const w = await createWorld();
   const recent = await createTicket(w.owner, w.projectId, { title: "Shipped this week" });
-  const old = await createTicket(w.owner, w.projectId, { title: "Shipped last month" });
+  const old = await createTicket(w.owner, w.projectId, { title: "Shipped four days ago" });
   await finishedDaysAgo(recent, 2);
-  await finishedDaysAgo(old, 30);
+  await finishedDaysAgo(old, 4);
 
   await logInAs(page, w.member);
   await page.goto("/p/WEB");
   const done = column(page, "Done");
   await expect(done.getByText("Shipped this week")).toBeVisible();
-  await expect(done.getByText("Shipped last month")).toHaveCount(0);
+  await expect(done.getByText(old.title)).toHaveCount(0);
 
   await done.getByRole("link", { name: "View archive (1)" }).click();
   await expect(page).toHaveURL(/\/p\/WEB\/archive$/);
   await expect(page.getByRole("heading", { name: /Archive/ })).toBeVisible();
+  await expect(
+    page.getByText(/Done tickets move here 3 days after they are finished/),
+  ).toBeVisible();
   const list = page.getByRole("list", { name: "Archived tickets" });
-  await expect(list.getByRole("link", { name: /Shipped last month/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: old.title })).toBeVisible();
   await expect(list.getByText("Shipped this week")).toHaveCount(0);
 
   const search = page.getByRole("searchbox", { name: "Search the archive" });
   await search.fill("nothing like this");
   await expect(page.getByText("No archived tickets match “nothing like this”.")).toBeVisible();
   await search.fill(old.key);
-  await expect(list.getByRole("link", { name: /Shipped last month/ })).toBeVisible();
+  await expect(list.getByRole("link", { name: old.title })).toBeVisible();
   await search.fill("");
 
   await page.getByRole("button", { name: `Reopen ${old.key}` }).click();
@@ -55,7 +58,7 @@ test("old Done tickets are on the Archive page, can be searched and reopened", a
   await expect(page.getByText("Nothing in the archive yet.")).toBeVisible();
 
   await page.getByRole("link", { name: "WEB board" }).click();
-  await expect(column(page, "To Do").getByText("Shipped last month")).toBeVisible();
+  await expect(column(page, "To Do").getByText(old.title)).toBeVisible();
   await expect(done.getByRole("link", { name: /View archive/ })).toHaveCount(0);
 });
 

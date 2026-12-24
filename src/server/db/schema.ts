@@ -8,6 +8,7 @@
 import {
   type AnyPgColumn,
   bigint,
+  boolean,
   customType,
   index,
   integer,
@@ -47,7 +48,7 @@ export const invitationPasswordAttempts = pgTable("invitation_password_attempts"
   attemptCount: integer("attempt_count").notNull(),
 }).enableRLS();
 
-/** Bearer keys AI tools use to create Bug tickets. */
+/** Bearer keys for bug reporting and, when enabled, the bug workflow. */
 export const apiKeys = pgTable(
   "api_keys",
   {
@@ -60,6 +61,7 @@ export const apiKeys = pgTable(
       .notNull()
       .references(() => user.id),
     name: text("name").notNull(),
+    bugWorkflow: boolean("bug_workflow").notNull().default(false),
     /** Hex SHA-256 of the full bearer token. The raw key is never stored. */
     keyHash: text("key_hash").notNull(),
     createdAt: ms("created_at").notNull(),

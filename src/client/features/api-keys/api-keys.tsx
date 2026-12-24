@@ -23,6 +23,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -79,7 +80,9 @@ function RevokeKeyButton({ apiKey }: { apiKey: ApiKeyMetadata }) {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={() => {
+          <AlertDialogAction
+            variant="destructive"
+            onClick={() => {
               revoke.mutate(apiKey.id);
             }}
           >
@@ -120,6 +123,7 @@ function KeyListStates({
 
 const lastUsed = (key: ApiKeyMetadata) =>
   key.lastUsedAt === null ? "Never" : formatDateTime(key.lastUsedAt);
+const accessLabel = (key: ApiKeyMetadata) => (key.bugWorkflow ? "Bug workflow" : "Bug logging");
 
 /** Profile → API keys: create, list and revoke your own keys. */
 export function MyApiKeys() {
@@ -129,6 +133,7 @@ export function MyApiKeys() {
     queryFn: ({ signal }) => apiGet(PATH, apiKeysResponseSchema, { signal }),
   });
   const [name, setName] = useState("");
+  const [bugWorkflow, setBugWorkflow] = useState(false);
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -137,7 +142,7 @@ export function MyApiKeys() {
   async function create(e: SubmitEvent) {
     e.preventDefault();
     if (creating) return;
-    const input = createApiKeyBodySchema.safeParse({ name });
+    const input = createApiKeyBodySchema.safeParse({ name, bugWorkflow });
     if (!input.success) {
       setCreateError(input.error.issues[0]?.message ?? "Check the key name.");
       return;
@@ -149,6 +154,7 @@ export function MyApiKeys() {
       const result = await apiPost(PATH, createApiKeyResponseSchema, input.data);
       setRevealedKey(result.key);
       setName("");
+      setBugWorkflow(false);
       void queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys });
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Couldn't create the API key.");
@@ -204,7 +210,7 @@ export function MyApiKeys() {
               ref={nameInput}
               id="api-key-name"
               className="min-w-40 flex-1"
-              placeholder="Claude bug logger"
+              placeholder="API key"
               required
               maxLength={80}
               value={name}
@@ -219,6 +225,24 @@ export function MyApiKeys() {
             <Button type="submit" disabled={creating}>
               {creating ? "Creating…" : "Create API key"}
             </Button>
+          </div>
+          <div className="grid gap-1">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="api-key-bug-workflow"
+                checked={bugWorkflow}
+                disabled={creating}
+                aria-describedby="api-key-bug-workflow-help"
+                onCheckedChange={(checked) => {
+                  setBugWorkflow(checked === true);
+                }}
+              />
+              <Label htmlFor="api-key-bug-workflow">Bug workflow access</Label>
+            </div>
+            <p id="api-key-bug-workflow-help" className="text-sm text-muted-foreground">
+              Lets the key read, edit, comment on, claim, and send bugs to review. Without it, the
+              key can only file bugs.
+            </p>
           </div>
           {createError ? (
             <p id="api-key-create-error" role="alert" className="text-sm text-destructive">
@@ -236,6 +260,7 @@ export function MyApiKeys() {
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">Name</TableHead>
+                  <TableHead scope="col">Access</TableHead>
                   <TableHead scope="col">Created</TableHead>
                   <TableHead scope="col">Last used</TableHead>
                   <TableHead scope="col" className="text-right">
@@ -249,6 +274,7 @@ export function MyApiKeys() {
                     <TableCell className="max-w-48 wrap-break-word whitespace-normal">
                       {key.name}
                     </TableCell>
+                    <TableCell>{accessLabel(key)}</TableCell>
                     <TableCell>{formatDateTime(key.createdAt)}</TableCell>
                     <TableCell>{lastUsed(key)}</TableCell>
                     <TableCell className="text-right">
@@ -310,6 +336,7 @@ function AllApiKeys() {
               <TableHeader>
                 <TableRow>
                   <TableHead scope="col">Name</TableHead>
+                  <TableHead scope="col">Access</TableHead>
                   <TableHead scope="col">Owner</TableHead>
                   <TableHead scope="col">Created</TableHead>
                   <TableHead scope="col">Last used</TableHead>
@@ -324,6 +351,7 @@ function AllApiKeys() {
                     <TableCell className="max-w-48 wrap-break-word whitespace-normal">
                       {key.name}
                     </TableCell>
+                    <TableCell>{accessLabel(key)}</TableCell>
                     <TableCell>{key.owner.name}</TableCell>
                     <TableCell>{formatDateTime(key.createdAt)}</TableCell>
                     <TableCell>{lastUsed(key)}</TableCell>

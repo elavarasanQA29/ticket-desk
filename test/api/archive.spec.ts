@@ -35,7 +35,7 @@ const board = async (w: World) =>
   json<BoardResponse>(await w.member.api.get(`/api/projects/${w.projectId}/board`));
 
 test.describe("archive of old Done tickets", () => {
-  test("Done tickets older than 14 days leave the board and are listed in the archive", async ({
+  test("Done tickets older than 3 days leave the board and are listed in the archive", async ({
     createWorld,
   }) => {
     const w = await createWorld();
@@ -46,8 +46,8 @@ test.describe("archive of old Done tickets", () => {
     const open = await createTicket(w.owner, w.projectId, { title: "Still open" });
     const deleted = await createTicket(w.owner, w.projectId, { title: "Deleted" });
     const subtask = await createTicket(w.owner, w.projectId, { title: "Sub", parentId: open.id });
-    await finishedDaysAgo(recent, 13);
-    await finishedDaysAgo(old, 15);
+    await finishedDaysAgo(recent, 2);
+    await finishedDaysAgo(old, 4);
     await finishedDaysAgo(older, 40);
     await finishedDaysAgo(noTime, null);
     await finishedDaysAgo(deleted, 30);

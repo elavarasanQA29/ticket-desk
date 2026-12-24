@@ -2,7 +2,7 @@ import { Archive } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
-/** `/p/:projectKey/archive` — Done tickets finished more than 14 days ago. */
+/** `/p/:projectKey/archive` — Done tickets that left the board. */
 export const archivePath = (projectKey: string) => `/p/${projectKey}/archive`;
 
 /** Under the Done column: old Done tickets left the board and wait on the Archive page. */

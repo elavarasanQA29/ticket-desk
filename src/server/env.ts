@@ -15,6 +15,15 @@ const envSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().min(1),
   R2_SECRET_ACCESS_KEY: z.string().min(1),
   R2_BUCKET: z.string().min(1),
+  /**
+   * Zoho CPaaS (formerly ZeptoMail) agent API key, including its `Zoho-enczapikey ` prefix.
+   * Without it the app works but sends no assignment emails.
+   */
+  ZOHO_CPAAS_API_KEY: z.string().optional(),
+  /** Keys only work in their own data center (default: India). Tests use a local server. */
+  ZOHO_CPAAS_API_URL: z.url().default("https://cpaas.zoho.in/v1.1/email"),
+  /** Sender of assignment emails. Its domain must be verified for the key's agent in Zoho CPaaS. */
+  ASSIGNMENT_EMAIL_FROM: z.email().optional(),
 });
 
 export type ServerEnv = z.infer<typeof envSchema>;

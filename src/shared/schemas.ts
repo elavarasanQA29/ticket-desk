@@ -57,9 +57,12 @@ export const updateMeBodySchema = z
     name: personNameSchema.optional(),
     image: z.url().max(2048).nullable().optional(),
   })
-  .refine((v) => v.name !== undefined || v.image !== undefined || v.defaultTicketType !== undefined, {
-    error: "Nothing to update.",
-  });
+  .refine(
+    (v) => v.name !== undefined || v.image !== undefined || v.defaultTicketType !== undefined,
+    {
+      error: "Nothing to update.",
+    },
+  );
 export type UpdateMeBody = z.infer<typeof updateMeBodySchema>;
 
 // ---------- Members (admin) ----------
@@ -177,8 +180,8 @@ export type ActivityField = (typeof ACTIVITY_FIELDS)[number];
 export const NOTIFICATION_TYPES = ["assigned", "mentioned", "commented", "status_changed"] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-/** Done column shows tickets completed in the last 14 days; older ones move to the Archive page. */
-export const DONE_RECENT_DAYS = 14;
+/** Number of days completed tickets stay in the board's Done column. */
+export const DONE_RECENT_DAYS = 3;
 /** Archive page: tickets per page. */
 export const ARCHIVE_PAGE_SIZE = 50;
 /** My work also shows tickets I finished in the last 7 days. */
@@ -372,11 +375,13 @@ export type CreateTicketBody = z.infer<typeof createTicketBodySchema>;
 
 export const createApiKeyBodySchema = z.strictObject({
   name: z.string().trim().min(1, "Enter a name.").max(80),
+  bugWorkflow: z.boolean().default(false),
 });
 
 export const apiKeyMetadataSchema = z.object({
   id: z.string(),
   name: z.string(),
+  bugWorkflow: z.boolean(),
   createdAt: z.number(),
   lastUsedAt: z.number().nullable(),
 });
@@ -405,7 +410,7 @@ export const createBugBodySchema = z.strictObject({
   severity: z.enum(["critical", "major", "minor", "trivial"]).default("minor"),
   priority: ticketPrioritySchema.default("medium"),
   environment: bugReportText,
-  assignee_email: z.string().trim().toLowerCase().pipe(z.email()),
+  assignee_email: z.string().trim().toLowerCase().pipe(z.email()).optional(),
   labels: z.array(labelNameSchema).max(20).default([]),
 });
 export type CreateBugBody = z.infer<typeof createBugBodySchema>;
@@ -416,6 +421,19 @@ export const createBugResponseSchema = z.object({
   url: z.url(),
 });
 
+/**
+ * POST /api/v1/tickets/:key/attachments — record evidence the key uploaded after
+ * POST /api/v1/tickets/:key/attachments/uploads (same body and response as the browser's step 1).
+ */
+export const completeBugUploadBodySchema = z.object({
+  uploadId: z.uuid(),
+  /** The same name as in step 1 (it is part of the storage key). */
+  fileName: z.string().min(1).max(1000),
+});
+
+export const bugAttachmentResponseSchema = z.object({ id: z.string(), fileName: z.string() });
+export type BugAttachmentResponse = z.infer<typeof bugAttachmentResponseSchema>;
+
 /** Status is not changed here: use POST /api/tickets/:id/move. */
 export const updateTicketBodySchema = z
   .strictObject({
@@ -424,6 +442,7 @@ export const updateTicketBodySchema = z
     type: ticketTypeSchema.optional(),
     priority: ticketPrioritySchema.optional(),
     assigneeId: idSchema.nullable().optional(),
+    claimUnassigned: z.literal(true).optional(),
     dueDate: dueDateSchema.nullable().optional(),
     labelIds: labelIdsSchema.optional(),
     parentId: idSchema.nullable().optional(),
@@ -477,6 +496,8 @@ export const boardQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   /** User ids, or "me". */
   assignee: csv(idSchema),
+  /** Include tickets assigned to me, reported by me, or assigned by me. */
+  relatedToMe: flag,
   type: csv(ticketTypeSchema),
   priority: csv(ticketPrioritySchema),
   label: csv(idSchema),
@@ -491,7 +512,7 @@ export const boardResponseSchema = z.object({
     in_review: z.array(ticketCardSchema),
     done: z.array(ticketCardSchema),
   }),
-  /** Done tickets (matching the filters) that are older than 14 days, so on the Archive page. */
+  /** Archived Done tickets matching the board filters. */
   doneHiddenCount: z.number(),
 });
 export type BoardResponse = z.infer<typeof boardResponseSchema>;

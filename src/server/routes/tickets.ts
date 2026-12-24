@@ -11,6 +11,8 @@ import {
 import { hasForeignImage, mentionIds, tiptapToText } from "@shared/tiptap";
 import { ticketLabels, tickets } from "../db/schema";
 import { findEditConflict, logActivity, type ActivityEntry } from "../lib/activity";
+import { emailAssignee } from "../lib/assignment-email";
+import { claimBug } from "../lib/bug-workflow";
 import { createTicket } from "../lib/create-ticket";
 import { forbidden, HttpError, validationError } from "../lib/errors";
 import { notify, type NotifyEvent } from "../lib/notify";
@@ -148,7 +150,14 @@ export const ticketsRoutes = new Hono<AppEnv>()
   .patch("/:id", async (c) => {
     const input = await parseJson(c, updateTicketBodySchema);
     const { db, orgId, user, role } = c.var;
-    const ticket = await getTicket(db, orgId, c.req.param("id"));
+    const id = c.req.param("id");
+    if (input.claimUnassigned) {
+      if (input.assigneeId !== user.id || Object.keys(input).length !== 2)
+        throw invalid("A claim can only assign the bug to yourself.");
+      await claimBug(db, orgId, id, user.id);
+      return c.json(await loadDetail(db, orgId, id));
+    }
+    const ticket = await getTicket(db, orgId, id);
     if (input.reporterId !== undefined && !isAdmin(role)) {
       throw forbidden("Only admins can change the reporter.");
     }
@@ -329,6 +338,14 @@ export const ticketsRoutes = new Hono<AppEnv>()
           },
           events,
         );
+      }
+      if (changes.assigneeId) {
+        await emailAssignee(db, {
+          orgId,
+          ticketId: ticket.id,
+          actorId: user.id,
+          assigneeId: changes.assigneeId,
+        });
       }
     }
     return c.json(await loadDetail(db, orgId, ticket.id));

@@ -4,6 +4,7 @@ import { hasForeignImage, tiptapToText } from "@shared/tiptap";
 import type { Db } from "../db/client";
 import { projects, ticketLabels, tickets } from "../db/schema";
 import { logActivity } from "./activity";
+import { emailAssignee } from "./assignment-email";
 import { notFound } from "./errors";
 import { notify, type NotifyEvent } from "./notify";
 import { invalid } from "./permissions";
@@ -22,15 +23,18 @@ type TicketInput = {
 };
 
 /**
- * Insert a ticket at the end of its column, with its history row, labels and notifications.
+ * Insert a ticket at the end of its column, with its history row, labels and notifications
+ * (in-app, plus an email to the assignee).
  * The caller checks project, assignee, parent, labels and mentions belong to the organization.
- * `apiKeyName` marks a ticket created through POST /api/v1/tickets in its history.
+ * `apiKey` marks a ticket created through POST /api/v1/tickets in its history. Its record id is
+ * kept too, so only that key may add evidence later (routes/bug-attachments.ts); the activity API
+ * leaves the id out.
  */
 export async function createTicket(
   db: Db,
   { orgId, projectId, actorId }: { orgId: string; projectId: string; actorId: string },
   input: TicketInput,
-  { mentioned = [], apiKeyName }: { mentioned?: string[]; apiKeyName?: string } = {},
+  { mentioned = [], apiKey }: { mentioned?: string[]; apiKey?: { id: string; name: string } } = {},
 ): Promise<{ id: string; number: number }> {
   const doc = input.descriptionJson;
   if (hasForeignImage(doc)) throw invalid("Images in descriptions must be uploaded to the ticket.");
@@ -92,7 +96,7 @@ export async function createTicket(
           ticketId: id,
           actorId,
           action: "created",
-          newValue: apiKeyName ? { apiKeyName } : undefined,
+          newValue: apiKey ? { apiKeyName: apiKey.name, apiKeyId: apiKey.id } : undefined,
         },
       ],
       now,
@@ -111,5 +115,6 @@ export async function createTicket(
   if (events.length > 0) {
     await notify({ db, orgId, actorId, ticket: { id, reporterId: actorId, assigneeId } }, events);
   }
+  if (assigneeId) await emailAssignee(db, { orgId, ticketId: id, actorId, assigneeId });
   return { id, number };
 }

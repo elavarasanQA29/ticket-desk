@@ -54,7 +54,7 @@ test("lands on Dashboard, sees a new ticket immediately and opens a teammate's t
   await expect(urgentTicket).toContainText("To Do");
   await expect(allTickets.getByRole("link", { name: /Review invoice/ })).toBeVisible();
   const activity = page.getByRole("region", { name: /recent activity/i });
-  await expect(activity.getByRole("link", { name: /Review invoice/ })).toBeVisible();
+  await expect(activity.getByRole("link", { name: new RegExp(ticket.title) })).toBeVisible();
   await page.getByRole("button", { name: /^New\b/ }).click();
   const dialog = page.getByRole("dialog", { name: "New ticket" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Follow up on invoice");
@@ -71,12 +71,99 @@ test("lands on Dashboard, sees a new ticket immediately and opens a teammate's t
   await expect(page.getByText("No comments yet. Start the conversation.")).toBeVisible();
 });
 
+test("my avatar shows tickets assigned to me, reported by me, or assigned by me", async ({
+  page,
+  createWorld,
+}) => {
+  const w = await createWorld();
+  const assignedToMe = await createTicket(w.owner, w.projectId, {
+    title: "Assigned to me",
+    assigneeId: w.member.id,
+  });
+  const reportedByMe = await createTicket(w.member, w.projectId, { title: "Reported by me" });
+  const assignedByMe = await createTicket(w.owner, w.projectId, { title: "Assigned by me" });
+  const unrelated = await createTicket(w.owner, w.projectId, {
+    title: "Unrelated ticket",
+    assigneeId: w.admin.id,
+  });
+  const reportAssignment = await w.owner.api.patch(`/api/tickets/${reportedByMe.id}`, {
+    data: { assigneeId: w.admin.id },
+  });
+  expect(reportAssignment.ok()).toBe(true);
+  const myAssignment = await w.member.api.patch(`/api/tickets/${assignedByMe.id}`, {
+    data: { assigneeId: w.admin.id },
+  });
+  expect(myAssignment.ok()).toBe(true);
+
+  await logInAs(page, w.member);
+  await page.goto("/p/WEB");
+  const myAvatar = page.getByRole("group", { name: "Board filters" }).getByRole("button", {
+    name: /\bmember\b/,
+  });
+  const card = (ticket: { key: string; title: string }) =>
+    page.getByRole("button", { name: `${ticket.key}: ${ticket.title}`, exact: true });
+  await expect(card(unrelated)).toBeVisible();
+  await myAvatar.click();
+  await expect(card(unrelated)).toBeHidden();
+  await expect(card(assignedToMe)).toBeVisible();
+  await expect(card(reportedByMe)).toBeVisible();
+  await expect(card(assignedByMe)).toBeVisible();
+
+  await page.reload();
+  await expect(myAvatar).toHaveAttribute("aria-pressed", "true");
+  await expect(card(reportedByMe)).toBeVisible();
+  await expect(card(unrelated)).toBeHidden();
+  await myAvatar.click();
+  await expect(card(unrelated)).toBeVisible();
+
+  await page.goto(`/p/WEB?assignee=${w.member.id}`);
+  await expect(myAvatar).toHaveAttribute("aria-pressed", "true");
+  await expect(card(assignedToMe)).toBeVisible();
+  await expect(card(reportedByMe)).toBeHidden();
+  await expect(card(assignedByMe)).toBeHidden();
+  await myAvatar.click();
+  await expect(card(unrelated)).toBeVisible();
+
+  await page.getByRole("button", { name: "Assigned to me", exact: true }).click();
+  await expect(card(unrelated)).toBeHidden();
+  await expect(card(assignedToMe)).toBeVisible();
+  await expect(card(assignedByMe)).toBeHidden();
+  await expect(card(reportedByMe)).toBeHidden();
+});
+
+test("Assigned to me shows just the tickets assigned to me", async ({ page, createWorld }) => {
+  const w = await createWorld();
+  const mine = await createTicket(w.owner, w.projectId, {
+    title: "Assigned to me",
+    assigneeId: w.member.id,
+  });
+  const other = await createTicket(w.owner, w.projectId, {
+    title: "Assigned to admin",
+    assigneeId: w.admin.id,
+  });
+
+  await logInAs(page, w.member);
+  await page.goto("/p/WEB");
+  const card = (ticket: { key: string; title: string }) =>
+    page.getByRole("button", { name: `${ticket.key}: ${ticket.title}`, exact: true });
+  await expect(card(other)).toBeVisible();
+
+  const assignedToMe = page.getByRole("button", { name: "Assigned to me", exact: true });
+  await assignedToMe.click();
+  await expect(assignedToMe).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/assignee=me/);
+  await expect(card(mine)).toBeVisible();
+  await expect(card(other)).toBeHidden();
+
+  await assignedToMe.click();
+  await expect(card(other)).toBeVisible();
+});
+
 test("creates a ticket from the New ticket dialog", async ({ page, createWorld }) => {
   const w = await createWorld();
   await logInAs(page, w.member);
-  await page.goto("/p/WEB");
-  // Wait for the board: the dialog needs the project list to be loaded.
-  await expect(column(page, "To Do")).toBeVisible();
+  await page.goto("/p/WEB?relatedToMe=1");
+  await expect(page.getByText("No tickets match these filters.")).toBeVisible();
 
   await page.getByRole("button", { name: /^New\b/ }).click();
   const dialog = page.getByRole("dialog", { name: "New ticket" });
@@ -86,7 +173,7 @@ test("creates a ticket from the New ticket dialog", async ({ page, createWorld }
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/api/projects/*/board", async (route) => {
+  await page.route("**/api/projects/*/board?relatedToMe=1", async (route) => {
     await held;
     await route.continue();
   });
@@ -107,7 +194,10 @@ test("creates a ticket from the New ticket dialog", async ({ page, createWorld }
   ]);
 });
 
-test("personal settings apply to the new ticket dialog and Quick Add", async ({ page, createWorld }) => {
+test("personal settings apply to the new ticket dialog and Quick Add", async ({
+  page,
+  createWorld,
+}) => {
   const w = await createWorld();
   await logInAs(page, w.member);
   await page.goto("/p/WEB");
@@ -119,6 +209,7 @@ test("personal settings apply to the new ticket dialog and Quick Add", async ({ 
   await page.reload();
   await expect(preference).toHaveValue("story");
   await page.goto("/p/WEB");
+  await expect(column(page, "To Do")).toBeVisible();
   await page.getByRole("button", { name: /^New\b/ }).click();
   const dialog = page.getByRole("dialog", { name: "New ticket" });
   const type = dialog.getByRole("combobox", { name: "Type", exact: true });
@@ -132,10 +223,12 @@ test("personal settings apply to the new ticket dialog and Quick Add", async ({ 
   const quick = page.getByRole("textbox", { name: "New ticket title in To Do" });
   await quick.fill("Quick story");
   await quick.press("Enter");
-  await expect.poll(async () => (await board(w)).columns.todo.map(t => [t.title, t.type])).toEqual([
-    ["Override", "bug"],
-    ["Quick story", "story"],
-  ]);
+  await expect
+    .poll(async () => (await board(w)).columns.todo.map((t) => [t.title, t.type]))
+    .toEqual([
+      ["Override", "bug"],
+      ["Quick story", "story"],
+    ]);
 });
 
 test("failed create keeps the draft, and Create another respects the board filter", async ({
@@ -261,14 +354,20 @@ test("list sorting keeps status groups and survives a reload", async ({ page, cr
   await expect.poll(rowKeys).toEqual([low.key, urgent.key, high.key]);
 });
 
-test("drags a card from To Do to In Progress", async ({ page, createWorld }) => {
+test("the card follows the pointer and stays in the target column on drop", async ({
+  page,
+  createWorld,
+}) => {
   const w = await createWorld();
   const t = await createTicket(w.owner, w.projectId, { title: "Drag me" });
   await logInAs(page, w.member);
   await page.goto("/p/WEB");
 
-  const card = page.getByRole("button", { name: `${t.key}: Drag me` });
+  const cardName = `${t.key}: Drag me`;
+  const source = column(page, "To Do");
   const target = column(page, "In Progress");
+  const card = source.getByRole("button", { name: cardName });
+  const targetCard = target.getByRole("button", { name: cardName });
   await expect(card).toBeVisible();
 
   // dnd-kit starts a drag after the pointer moves 5px, so move in steps, not one jump.
@@ -279,12 +378,33 @@ test("drags a card from To Do to In Progress", async ({ page, createWorld }) => 
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2, { steps: 5 });
   await page.mouse.move(to.x + to.width / 2, to.y + 80, { steps: 20 });
-  await page.mouse.up();
+  await expect(targetCard).toHaveAttribute("aria-pressed", "true");
+  const preview = page.getByText("Drag me", { exact: true }).filter({ visible: true });
+  await expect(preview).toHaveCount(1);
+  await expect.poll(async () => (await preview.boundingBox())?.x ?? 0).toBeGreaterThan(to.x);
 
-  await expect(target.getByRole("button", { name: `${t.key}: Drag me` })).toBeVisible();
+  // Watch for a brief return to the source. The final board alone would miss the jump.
+  const snapBack = await source.evaluateHandle((element, key) => {
+    const returned = { value: false };
+    const observer = new MutationObserver(() => {
+      if (element.querySelector(`[data-ticket-key="${key}"]`)) returned.value = true;
+    });
+    observer.observe(element, { childList: true, subtree: true });
+    return { returned, observer };
+  }, t.key);
+
+  await page.mouse.up();
+  await expect(targetCard).toBeVisible();
+  await expect(targetCard).not.toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(async () => (await board(w)).columns.in_progress.map((c) => c.id))
     .toEqual([t.id]);
+  await expect(page.getByText("Drag me", { exact: true })).toHaveCount(1);
+  const returnedToSource = await snapBack.evaluate(({ returned, observer }) => {
+    observer.disconnect();
+    return returned.value;
+  });
+  expect(returnedToSource).toBe(false);
 });
 
 test("adds a comment on a ticket", async ({ page, createWorld }) => {

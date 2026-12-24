@@ -64,7 +64,7 @@ export function NotificationsPage() {
               <li key={n.id}>
                 <NotificationItem
                   notification={n}
-                  className={cn("rounded-none", n.readAt === null && "bg-surface-2")}
+                  className={cn("rounded-none", n.readAt === null && "bg-muted")}
                 />
               </li>
             ))}

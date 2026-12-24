@@ -315,13 +315,17 @@ function TicketBody({
   const changeStatus = (status: TicketStatus) => {
     setStatus.mutate({ ticket, status });
   };
+  const canClaimBug =
+    ticket.type === "bug" &&
+    ticket.assignee === null &&
+    (ticket.status === "todo" || ticket.status === "in_progress");
   const assignToMe = () => {
     if (ticket.assignee?.id === me.id) return;
     update.mutate({
-      body: { assigneeId: me.id },
-      optimistic: {
-        assignee: { id: me.id, name: me.name, email: me.email, image: me.image },
-      },
+      body: canClaimBug ? { assigneeId: me.id, claimUnassigned: true } : { assigneeId: me.id },
+      optimistic: canClaimBug
+        ? {}
+        : { assignee: { id: me.id, name: me.name, email: me.email, image: me.image } },
     });
   };
   const deleteTicket = () => {
@@ -441,6 +445,18 @@ function TicketBody({
         <div className="grid gap-6 p-4 md:grid-cols-[minmax(0,1fr)_232px]">
           <div className="flex min-w-0 flex-col gap-4">
             <TicketTitle title={ticket.title} updatedAt={ticket.updatedAt} onSave={saveTitle} />
+            {canClaimBug && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="self-start"
+                disabled={update.isPending}
+                onClick={assignToMe}
+              >
+                Assign to me
+              </Button>
+            )}
             <DescriptionEditor
               key={descriptionStart.key}
               descriptionJson={descriptionStart.json}

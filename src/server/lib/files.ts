@@ -46,15 +46,23 @@ async function check(res: Response, action: string) {
 
 /**
  * Signed PUT URL for one object. Content-Type and Content-Length are signed, so R2 rejects an
- * upload of another size or type than the API approved.
+ * upload of another size or type than the API approved. Evidence URLs also sign a condition
+ * that prevents replacing the uploaded object after its contents have been checked.
  */
-export async function signUpload(key: string, contentType: string, sizeBytes: number) {
+export async function signUpload(
+  key: string,
+  contentType: string,
+  sizeBytes: number,
+  { createOnly = false } = {},
+) {
   const { client, base } = r2();
   const url = objectUrl(base, key);
   url.searchParams.set("X-Amz-Expires", String(UPLOAD_TTL_SECONDS));
+  const headers = new Headers({ "Content-Type": contentType, "Content-Length": String(sizeBytes) });
+  if (createOnly) headers.set("If-None-Match", "*");
   const signed = await client.sign(url.toString(), {
     method: "PUT",
-    headers: { "Content-Type": contentType, "Content-Length": String(sizeBytes) },
+    headers,
     aws: { signQuery: true, allHeaders: true },
   });
   return { url: signed.url, expiresAt: Date.now() + UPLOAD_TTL_SECONDS * 1000 };
@@ -91,6 +99,16 @@ export async function headFile(
     sizeBytes: Number(res.headers.get("Content-Length") ?? "0"),
     contentType: res.headers.get("Content-Type") ?? "application/octet-stream",
   };
+}
+
+/** The first `bytes` bytes of an object (to check a file's real type). */
+export async function readFileStart(key: string, bytes: number): Promise<Uint8Array> {
+  const { client, base } = r2();
+  const res = await client.fetch(objectUrl(base, key).toString(), {
+    headers: { Range: `bytes=0-${bytes - 1}` },
+  });
+  await check(res, "read");
+  return new Uint8Array(await res.arrayBuffer()).slice(0, bytes);
 }
 
 export async function deleteFile(key: string): Promise<void> {

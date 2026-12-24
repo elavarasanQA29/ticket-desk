@@ -138,7 +138,11 @@ export function Board({
   // While dragging, the columns are a local list of ids so cards can hop between columns.
   const [dragIds, setDragIds] = useState<ColumnIds | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
-  const ids = dragIds ?? serverIds;
+  const [dropPreview, setDropPreview] = useState<{ board: BoardResponse; ids: ColumnIds } | null>(
+    null,
+  );
+  if (dropPreview && dropPreview.board !== board) setDropPreview(null);
+  const ids = dragIds ?? dropPreview?.ids ?? serverIds;
 
   const sensors = useSensors(
     // Click without moving 5px is a click (opens the ticket), not a drag.
@@ -192,7 +196,7 @@ export function Board({
   function handleDragStart({ active }: DragStartEvent) {
     onDragActivityChange(true);
     setActiveId(String(active.id));
-    setDragIds(serverIds);
+    setDragIds(ids);
   }
 
   function handleDragOver({ active, over }: DragOverEvent) {
@@ -246,6 +250,9 @@ export function Board({
     if (to === ticket.status && serverIds[to].indexOf(ticket.id) === index) return;
 
     const finalIds: ColumnIds = { ...current, [to]: list };
+    // Keep the drop target in place while the move updates the query cache.
+    // The overlay measures the card as soon as the drag ends.
+    setDropPreview({ board, ids: finalIds });
     const statusChanged = to !== ticket.status;
     const moved: TicketCardData = statusChanged
       ? { ...ticket, status: to, completedAt: to === "done" ? Date.now() : null }
@@ -315,7 +322,7 @@ export function Board({
             aria-current={visibleColumn === i ? "true" : undefined}
             className={cn(
               "flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1 text-xs text-muted-foreground",
-              visibleColumn === i && "bg-surface-2 font-medium text-foreground",
+              visibleColumn === i && "bg-accent font-medium text-foreground",
             )}
             onClick={() => {
               showColumn(i);

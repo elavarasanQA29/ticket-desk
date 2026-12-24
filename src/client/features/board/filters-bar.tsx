@@ -42,11 +42,14 @@ export function FiltersBar({
     <div
       role="group"
       aria-label="Board filters"
-      // Scrolls sideways on narrow screens; the padding keeps focus rings from being clipped.
-      className="-m-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto p-1"
+      className="flex min-w-0 grow basis-60 flex-wrap items-center gap-2"
     >
       <SearchBox value={filters.q} onChange={onChange} />
-      <AssigneeAvatars selected={filters.assignee} onChange={onChange} />
+      <AssigneeAvatars
+        selected={filters.assignee}
+        relatedToMe={filters.relatedToMe}
+        onChange={onChange}
+      />
       <MultiSelect
         label="Type"
         selectedCount={filters.type.length}
@@ -95,7 +98,7 @@ export function FiltersBar({
         }}
       >
         <UserRound aria-hidden />
-        Only mine
+        Assigned to me
       </ToggleButton>
       <ToggleButton
         pressed={filters.subtasks}
@@ -149,7 +152,7 @@ function SearchBox({ value, onChange }: { value: string; onChange: UpdateFilters
   }, [text, onChange]);
 
   return (
-    <div className="relative w-56 shrink-0">
+    <div className="relative w-56 max-w-full shrink-0">
       <Search
         className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         aria-hidden
@@ -184,7 +187,15 @@ function SearchBox({ value, onChange }: { value: string; onChange: UpdateFilters
 }
 
 /** First few people as avatar toggles, the rest in a "+N" menu. Several can be picked. */
-function AssigneeAvatars({ selected, onChange }: { selected: string[]; onChange: UpdateFilters }) {
+function AssigneeAvatars({
+  selected,
+  relatedToMe,
+  onChange,
+}: {
+  selected: string[];
+  relatedToMe: boolean;
+  onChange: UpdateFilters;
+}) {
   const { user } = useMe();
   const members = useQuery(membersQuery);
   if (!members.data) return null;
@@ -196,20 +207,34 @@ function AssigneeAvatars({ selected, onChange }: { selected: string[]; onChange:
   const shown = people.slice(0, MAX_AVATARS);
   const rest = people.slice(MAX_AVATARS);
   const toggle = (id: string) => {
-    onChange((f) => ({ ...f, assignee: toggleIn(f.assignee, id) }));
+    onChange((f) => {
+      if (id !== user.id) return { ...f, assignee: toggleIn(f.assignee, id) };
+      return {
+        ...f,
+        // Older links can select your own ID as an assignee.
+        assignee: f.assignee.filter((selectedId) => selectedId !== id),
+        relatedToMe: !f.relatedToMe && !f.assignee.includes(id),
+      };
+    });
   };
   const restSelected = rest.filter((m) => selected.includes(m.id)).length;
 
   return (
-    <div className="flex shrink-0 items-center" role="group" aria-label="Assignee">
+    <div className="flex shrink-0 items-center" role="group" aria-label="People">
       {shown.map((m) => {
-        const on = selected.includes(m.id);
+        const isMe = m.id === user.id;
+        const assigned = selected.includes(m.id);
+        const on = assigned || (isMe && relatedToMe);
+        const label =
+          isMe && (!assigned || relatedToMe)
+            ? `Tickets related to ${m.name} (you)`
+            : `Assigned to ${m.name}`;
         return (
           <button
             key={m.id}
             type="button"
             aria-pressed={on}
-            aria-label={`Assigned to ${m.name}`}
+            aria-label={label}
             title={m.name}
             onClick={() => {
               toggle(m.id);
@@ -230,7 +255,7 @@ function AssigneeAvatars({ selected, onChange }: { selected: string[]; onChange:
               type="button"
               aria-label={`${rest.length} more people`}
               className={cn(
-                "-ml-1 flex size-7 items-center justify-center rounded-full bg-surface-2 text-[11px] font-semibold text-muted-foreground ring-2 ring-background outline-none hover:text-foreground focus-visible:ring-ring",
+                "-ml-1 flex size-7 items-center justify-center rounded-full bg-muted text-[11px] font-semibold text-muted-foreground ring-2 ring-background outline-none hover:text-foreground focus-visible:ring-ring",
                 restSelected > 0 && "text-foreground ring-primary",
               )}
             >

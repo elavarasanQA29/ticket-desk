@@ -10,7 +10,9 @@
  *   text-foreground (= --text)      text-muted-foreground (= --text-muted)
  *   bg-primary / text-primary (= --accent, the indigo brand colour) + text-primary-foreground (= --accent-fg)
  *   border-border, ring-ring
- * Note: shadcn's `accent` utility is the subtle hover tint (= --surface-2), NOT the brand colour.
+ *   bg-muted (quiet fill)   bg-accent (hover/selected fill)   bg-control (outline button)   border-input
+ * Note: shadcn's `accent` utility is the hover/selected tint (= --highlight), NOT the brand colour.
+ * In dark mode --surface-2 is darker than --surface, so it can't highlight something on a surface.
  * Use `primary` for the brand accent.
  */
 
@@ -27,6 +29,12 @@
   --text-muted: #6b6560;
   --accent: #4f46e5;
   --accent-fg: #ffffff;
+
+  /* Fills and outlines of controls and highlights. Dark mode needs its own, brighter values. */
+  --muted: var(--surface-2);
+  --highlight: var(--surface-2);
+  --control: var(--bg);
+  --control-border: var(--border);
 
   --danger: var(--color-red-600);
   --danger-fg: #ffffff;
@@ -99,6 +107,11 @@
   --text-muted: #a1a1aa;
   --accent: #818cf8;
   --accent-fg: #0f0f10;
+
+  --muted: #232327;
+  --highlight: #2e2e33;
+  --control: var(--muted);
+  --control-border: #71717a;
 
   --danger: var(--color-red-500);
   --danger-fg: #0f0f10;
@@ -207,16 +220,17 @@
   --color-popover-foreground: var(--text);
   --color-primary: var(--accent);
   --color-primary-foreground: var(--accent-fg);
-  --color-secondary: var(--surface-2);
+  --color-secondary: var(--muted);
   --color-secondary-foreground: var(--text);
-  --color-muted: var(--surface-2);
+  --color-muted: var(--muted);
   --color-muted-foreground: var(--text-muted);
-  --color-accent: var(--surface-2);
+  --color-accent: var(--highlight);
   --color-accent-foreground: var(--text);
   --color-destructive: var(--danger);
   --color-destructive-foreground: var(--danger-fg);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--control-border);
+  --color-control: var(--control);
   --color-ring: var(--accent);
 
   /* Typography: Inter (UI), JetBrains Mono (ticket keys). Base 14px, dense. */

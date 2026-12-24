@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div
           className={cn(
-            "flex h-14 items-center gap-2 px-3",
+            "flex h-14 shrink-0 items-center gap-2 px-3",
             collapsed && "h-16 flex-col justify-center gap-0.5 px-0",
           )}
         >
@@ -172,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
           </Button>
         </div>
-        <nav className="flex flex-1 flex-col gap-0.5 px-2 py-2">
+        <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2 py-2">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -188,7 +188,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               }
               className={({ isActive }) =>
                 cn(
-                  "relative flex h-8 items-center gap-2.5 rounded-md px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+                  "relative flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
                   isActive && "bg-accent font-medium text-foreground",
                   collapsed && "justify-center px-0",
                 )
@@ -232,7 +232,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             </ul>
           ) : null}
         </nav>
-        <div className={cn("flex items-center border-t p-2", collapsed && "justify-center")}>
+        <div
+          className={cn("flex shrink-0 items-center border-t p-2", collapsed && "justify-center")}
+        >
           <ThemeToggle />
         </div>
       </aside>
@@ -283,7 +285,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
           </div>
         </header>
-        <main className="min-h-0 flex-1 overflow-auto">{children}</main>
+        {/* relative: hidden absolute inputs (sr-only radios, checkbox inputs) stay inside this
+            scroll area instead of stretching the window and adding a second scrollbar. */}
+        <main className="relative min-h-0 flex-1 overflow-auto">{children}</main>
       </div>
       <NewTicketDialog
         open={newTicketOpen}

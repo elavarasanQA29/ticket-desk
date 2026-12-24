@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { LocalAttachmentPreview } from "@/features/attachments/local-attachment-preview";
 import { Button } from "@/components/ui/button";
 import { isAdmin, useMe } from "@/features/auth/me";
 import { cn } from "@/lib/utils";
@@ -151,6 +152,7 @@ function UploadRow({ item }: { item: UploadItem }) {
   const failed = item.status === "error";
   return (
     <li className="flex items-center gap-2 rounded-input border bg-surface-2 px-2.5 py-1.5 text-sm">
+      <LocalAttachmentPreview file={item.file} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-baseline gap-2">
           <span className="min-w-0 truncate">{item.file.name}</span>

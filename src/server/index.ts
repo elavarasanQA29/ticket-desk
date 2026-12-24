@@ -7,7 +7,9 @@ import { getAuth } from "./lib/auth";
 import { errorJson, HttpError } from "./lib/errors";
 import { apiKeyRoutes } from "./routes/api-keys";
 import { attachmentsRoutes } from "./routes/attachments";
+import { bugAttachmentRoutes } from "./routes/bug-attachments";
 import { bugTicketRoutes } from "./routes/bug-tickets";
+import { bugProjectRoutes, bugWorkflowRoutes } from "./routes/bug-workflow";
 import { commentsRoutes } from "./routes/comments";
 import { dashboardRoutes } from "./routes/dashboard";
 import { healthRoutes } from "./routes/health";
@@ -51,7 +53,10 @@ app.route("/dashboard", dashboardRoutes);
 app.route("/search", searchRoutes);
 app.route("/settings", settingsRoutes);
 app.route("/api-keys", apiKeyRoutes);
+app.route("/v1/tickets/:key/attachments", bugAttachmentRoutes);
 app.route("/v1/tickets", bugTicketRoutes);
+app.route("/v1/tickets", bugWorkflowRoutes);
+app.route("/v1/projects", bugProjectRoutes);
 
 app.notFound((c) => errorJson(c, 404, "NOT_FOUND", "Route not found"));
 

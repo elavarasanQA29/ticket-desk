@@ -4,7 +4,7 @@ Ticket Desk is a Kanban-first issue tracker for small teams. It brings planning,
 
 - Drag cards between columns, or use a sortable list with filters you can share by URL.
 - Open a ticket to see its description, priority, assignee, labels, subtasks, comments, and history.
-- Use team roles, invite links, and scoped API keys for automated bug reports.
+- Use team roles, invite links, and scoped API keys for automated bug reports. Keys with bug workflow access can also read, claim, comment on, and send bugs to review.
 
 ![Ticket Desk with the fictional Website Launch board and its four status columns](docs/website-launch-demo.png)
 
@@ -34,6 +34,10 @@ You'll need Node.js 22.13 or later, npm, and an empty PostgreSQL database. The d
 The **Website Launch** board has 12 sample tickets, including one subtask. Open **Build the project gallery** to see its subtask. Drag **Mobile menu covers the search field** from **To Do** to **In Progress**, or right-click the card and choose **Change status** → **In Progress**. Open the ticket's **History** to see the update, then switch to **List** to explore the same tickets in a different view.
 
 The board demo runs with the example storage settings. To try attachments, configure the four `R2_*` variables for a private Cloudflare R2 bucket. Allow your app origin in the bucket's CORS policy for `GET`, `PUT`, and `HEAD` with the `Content-Type` header.
+
+Assignment emails are off by default. To send them, set `ZOHO_CPAAS_API_KEY` and `ASSIGNMENT_EMAIL_FROM` for your own Zoho CPaaS account.
+
+To file a bug from a script, create an API key in **Personal settings**, set `TICKET_DESK_API_URL` and `TICKET_DESK_API_KEY`, and run `node scripts/log-bug.mjs bug.json --attach screenshot.png`.
 
 ## Set up your own workspace
 
@@ -91,7 +95,7 @@ npm run lint
 npm run build
 ```
 
-For Playwright, install Chromium with `npx playwright install chromium`. Copy `.env.example` to `.env.test`, give it a separate empty database and a generated auth secret, and set `APP_URL=http://localhost:5199`. Use a separate R2 test bucket to cover attachment storage. The suite skips storage checks when that bucket is unreachable.
+For Playwright, install Chromium with `npx playwright install chromium`. Copy `.env.example` to `.env.test`, give it a separate empty database and a generated auth secret, and set `APP_URL=http://localhost:5199`. Use a separate R2 test bucket to cover attachment storage. The suite skips storage checks when that bucket is unreachable. Without a bucket, `node test/support/run-bug-evidence-tests.mjs` runs the bug evidence checks against temporary local storage.
 
 Test migrations and Playwright read their database target from `.env.test`, even when your shell has a different `DATABASE_URL`.
 

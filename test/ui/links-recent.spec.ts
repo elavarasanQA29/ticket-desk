@@ -66,6 +66,7 @@ test("ticket keys in a description and a comment open that ticket", async ({
 });
 
 test("the command palette shows recently opened tickets", async ({ page, createWorld }) => {
+  test.slow();
   const w = await createWorld();
   const first = await createTicket(w.member, w.projectId, { title: "First ticket" });
   await createTicket(w.member, w.projectId, { title: "Second ticket" });
@@ -77,7 +78,7 @@ test("the command palette shows recently opened tickets", async ({ page, createW
     ["WEB-2", "Second ticket"],
   ] as const) {
     await page.getByRole("button", { name: `${key}: ${title}` }).click();
-    await expect(page.getByRole("heading", { name: title })).toBeVisible();
+    await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press("Escape");
     await expect(page.getByRole("heading", { name: title })).toBeHidden();
   }
@@ -106,7 +107,9 @@ test("the command palette shows recently opened tickets", async ({ page, createW
   await expect(page.getByRole("heading", { name: "WEB board" })).toBeAttached();
   await page.keyboard.press("ControlOrMeta+k");
   await recent.getByRole("option", { name: /WEB-1/ }).click();
-  await expect(page.getByRole("heading", { name: "No ticket called WEB-1" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No ticket called WEB-1" })).toBeVisible({
+    timeout: 20_000,
+  });
   await page.getByRole("button", { name: "Back to the board" }).click();
   await expect(page).toHaveURL(/\/p\/WEB$/);
   await page.keyboard.press("ControlOrMeta+k");

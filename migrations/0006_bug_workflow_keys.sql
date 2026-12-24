@@ -1,0 +1,1 @@
+ALTER TABLE "api_keys" ADD COLUMN "bug_workflow" boolean DEFAULT false NOT NULL;

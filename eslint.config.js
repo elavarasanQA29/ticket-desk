@@ -9,6 +9,8 @@ export default tseslint.config(
   {
     ignores: [
       ".next",
+      ".next-dev",
+      ".next-test",
       "node_modules",
       "next-env.d.ts",
       "migrations",

@@ -20,7 +20,7 @@ export const boardRoutes = new Hono<AppEnv>().get("/", async (c) => {
   const query = boardQuerySchema.safeParse(c.req.query());
   if (!query.success) throw validationError(query.error);
   const f = query.data;
-  const { db, orgId } = c.var;
+  const { db, orgId, user } = c.var;
   const project = await getProject(db, orgId, projectIdParam(c));
 
   const filters: (SQL | undefined)[] = [
@@ -28,9 +28,15 @@ export const boardRoutes = new Hono<AppEnv>().get("/", async (c) => {
     isNull(tickets.deletedAt),
   ];
   if (!f.subtasks) filters.push(ne(tickets.type, "subtask"));
-  if (f.assignee.length > 0) {
-    const ids = f.assignee.map((id) => (id === "me" ? c.var.user.id : id));
-    filters.push(inArray(tickets.assigneeId, ids));
+  const assigneeIds = f.assignee.map((id) => (id === "me" ? user.id : id));
+  if (f.relatedToMe) assigneeIds.push(user.id);
+  if (assigneeIds.length > 0) {
+    const assigned = inArray(tickets.assigneeId, assigneeIds);
+    filters.push(
+      f.relatedToMe
+        ? or(assigned, eq(tickets.reporterId, user.id), eq(tickets.assignedById, user.id))
+        : assigned,
+    );
   }
   if (f.type.length > 0) filters.push(inArray(tickets.type, f.type));
   if (f.priority.length > 0) filters.push(inArray(tickets.priority, f.priority));

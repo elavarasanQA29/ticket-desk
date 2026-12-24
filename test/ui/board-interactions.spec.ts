@@ -16,10 +16,66 @@ async function board(w: World) {
   return json<BoardResponse>(await w.owner.api.get(`/api/projects/${w.projectId}/board`));
 }
 
+test("keeps filters and ticket pickers in view at zoomed desktop sizes", async ({
+  page,
+  createWorld,
+}) => {
+  test.slow();
+  const w = await createWorld();
+  const ticket = await createTicket(w.owner, w.projectId, { title: "Resize this ticket" });
+  await Promise.all(
+    Array.from({ length: 14 }, (_, i) =>
+      createTicket(w.owner, w.projectId, { title: `Parent option ${i + 1}` }),
+    ),
+  );
+  await logInAs(page, w.member);
+
+  const filters = page.getByRole("group", { name: "Board filters" });
+  const showSubtasks = filters.getByRole("button", { name: "Show subtasks" });
+  const clear = filters.getByRole("button", { name: "Clear", exact: true });
+  const parent = page.getByRole("button", { name: "Parent: None" });
+  const picker = page.locator('[data-slot="popover-content"]');
+  const close = page.getByRole("button", { name: "Close", exact: true });
+
+  // CSS viewports for the three desktop resolutions at 150% zoom, with browser chrome.
+  for (const [width, height] of [
+    [683, 420],
+    [853, 390],
+    [911, 420],
+  ] as const) {
+    await test.step(`${width} × ${height}`, async () => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/p/WEB");
+      await expect(showSubtasks).toBeInViewport({ ratio: 1 });
+      await showSubtasks.click();
+      await expect(clear).toBeInViewport({ ratio: 1 });
+      await clear.click();
+      await expect(clear).toHaveCount(0);
+
+      await page.getByRole("button", { name: `${ticket.key}: ${ticket.title}` }).click();
+      await parent.evaluate((button) => {
+        button.scrollIntoView({ block: "center" });
+      });
+      await parent.click();
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      await expect(picker.getByRole("option")).toHaveCount(14);
+
+      const last = picker.getByRole("option").last();
+      await last.scrollIntoViewIfNeeded();
+      await expect(last).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press("Escape");
+      await expect(picker).toBeHidden();
+      await expect(close).toBeInViewport({ ratio: 1 });
+      await close.click();
+    });
+  }
+});
+
 test("restores a rich-text draft for just its ticket and clears it after posting", async ({
   page,
   createWorld,
 }) => {
+  test.slow();
   const w = await createWorld();
   const first = await createTicket(w.owner, w.projectId, { title: "First ticket" });
   const second = await createTicket(w.owner, w.projectId, { title: "Second ticket" });

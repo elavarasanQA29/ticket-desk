@@ -6,7 +6,7 @@ import { removeForeignImages } from "@shared/tiptap";
 import type { Db } from "../db/client";
 import { attachments, labels, projects, ticketLabels, tickets, user } from "../db/schema";
 import { notFound } from "./errors";
-import { parseTicketKey } from "./permissions";
+import { parseTicketKey, parseTicketNumber } from "./permissions";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -26,14 +26,16 @@ export function archivedDone(cutoff: number) {
   );
 }
 
-/** Title, description or ticket key (e.g. WEB-12) of a ticket in project `projectKey`. */
+/** Title, description, ticket key (e.g. WEB-12) or bare number (12, #12) of a ticket in project `projectKey`. */
 export function ticketSearch(q: string, projectKey: string) {
   const term = likeTerm(q);
   const key = parseTicketKey(q);
+  const number = parseTicketNumber(q);
   return or(
     sql`${tickets.title} ILIKE ${term} ESCAPE '\\'`,
     sql`${tickets.descriptionText} ILIKE ${term} ESCAPE '\\'`,
     key && key.projectKey === projectKey ? eq(tickets.number, key.number) : undefined,
+    number !== null ? eq(tickets.number, number) : undefined,
   );
 }
 

@@ -13,6 +13,7 @@ import type { AppEnv } from "../types";
 const metadata = {
   id: apiKeys.id,
   name: apiKeys.name,
+  bugWorkflow: apiKeys.bugWorkflow,
   createdAt: apiKeys.createdAt,
   lastUsedAt: apiKeys.lastUsedAt,
 };
@@ -54,10 +55,16 @@ export const apiKeyRoutes = new Hono<AppEnv>()
     return c.json({ keys });
   })
   .post("/", async (c) => {
-    const { name } = await parseJson(c, createApiKeyBodySchema);
+    const { name, bugWorkflow } = await parseJson(c, createApiKeyBodySchema);
     const { db, orgId, user: me } = c.var;
     const key = generateApiKey(orgId);
-    const apiKey = { id: crypto.randomUUID(), name, createdAt: Date.now(), lastUsedAt: null };
+    const apiKey = {
+      id: crypto.randomUUID(),
+      name,
+      bugWorkflow,
+      createdAt: Date.now(),
+      lastUsedAt: null,
+    };
     await db.insert(apiKeys).values({
       ...apiKey,
       organizationId: orgId,

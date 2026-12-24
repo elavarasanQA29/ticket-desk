@@ -31,7 +31,7 @@ import { useDebounced } from "@/lib/hooks/use-debounced";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 
-/** `/p/:projectKey/archive` — Done tickets that left the board (finished over 14 days ago). */
+/** `/p/:projectKey/archive` — Done tickets that left the board. */
 export function ArchiveRoute() {
   const { projectKey } = useParams<{ projectKey: string }>();
   const projects = useQuery(projectsQuery);

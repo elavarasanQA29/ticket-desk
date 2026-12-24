@@ -1,19 +1,22 @@
+import { isAdmin, useMe } from "@/features/auth/me";
 import { NavLink } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
 const TABS = [
   { to: "/profile", label: "Personal settings" },
-  { to: "/settings/members", label: "Members" },
-  { to: "/settings/labels", label: "Labels" },
-  { to: "/settings/columns", label: "Columns" },
-  { to: "/settings/api-keys", label: "API Keys" },
-] as const;
+  { to: "/settings/members", label: "Members", adminOnly: true },
+  { to: "/settings/labels", label: "Labels", adminOnly: true },
+  { to: "/settings/columns", label: "Columns", adminOnly: true },
+  { to: "/settings/api-keys", label: "API Keys", adminOnly: true },
+] satisfies ReadonlyArray<{ to: string; label: string; adminOnly?: boolean }>;
 
-/** Tabs between the Settings pages (admin only). */
 export function SettingsNav() {
+  const { role } = useMe();
+  const tabs = TABS.filter((tab) => !tab.adminOnly || isAdmin(role));
+
   return (
     <nav aria-label="Settings" className="flex flex-wrap gap-1 border-b">
-      {TABS.map((tab) => (
+      {tabs.map((tab) => (
         <NavLink
           key={tab.to}
           href={tab.to}

@@ -90,10 +90,14 @@ export function DashboardRoute() {
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <p className="mt-1 text-sm text-muted-foreground">All active projects</p>
       </header>
-      <DashboardTicketSection view="urgent" />
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <DashboardTicketSection view="all" />
-        <div className="min-w-0 space-y-3">
+      <section aria-labelledby="tickets-updated" className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2
+            id="tickets-updated"
+            className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          >
+            Tickets updated
+          </h2>
           <div
             role="group"
             aria-label="Date range"
@@ -117,95 +121,118 @@ export function DashboardRoute() {
               </Button>
             ))}
           </div>
+        </div>
+        {dashboard.isPending ? (
+          <div
+            aria-busy="true"
+            aria-label="Loading dashboard"
+            className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+          >
+            {TICKET_STATUSES.map((status) => (
+              <Skeleton key={status} className="h-24 rounded-card sm:h-28" />
+            ))}
+          </div>
+        ) : dashboard.isError ? (
+          <ErrorState
+            title="Couldn't load the dashboard"
+            error={dashboard.error}
+            onRetry={() => void dashboard.refetch()}
+          />
+        ) : (
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {TICKET_STATUSES.map((status) => (
+              <div
+                key={status}
+                className="min-h-24 min-w-0 rounded-card border bg-surface p-3 sm:min-h-28 sm:p-4"
+              >
+                <dt className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                  <span
+                    aria-hidden
+                    className={cn("size-2 shrink-0 rounded-full", STATUS_META[status].dot)}
+                  />
+                  <span className="min-w-0 wrap-break-word">{statusNames[status]}</span>
+                </dt>
+                <dd className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
+                  {dashboard.data.counts[status]}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+      <DashboardTicketSection view="urgent" />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <DashboardTicketSection view="all" />
+        <section aria-labelledby="recent-activity" className="min-w-0 space-y-2">
+          <h2
+            id="recent-activity"
+            className="flex min-h-8 items-center text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+          >
+            Recent activity
+          </h2>
           {dashboard.isPending ? (
-            <div aria-busy="true" aria-label="Loading dashboard" className="space-y-2">
-              <Skeleton className="h-16 rounded-card" />
+            <div aria-busy="true" aria-label="Loading recent activity">
               <Skeleton className="h-11 rounded-card" />
             </div>
           ) : dashboard.isError ? (
-            <ErrorState
-              title="Couldn't load the dashboard"
-              error={dashboard.error}
-              onRetry={() => void dashboard.refetch()}
-            />
+            <p className="rounded-card border border-dashed p-3 text-sm text-muted-foreground">
+              Recent activity is unavailable. Retry from Tickets updated.
+            </p>
           ) : (
-            <>
-              <section aria-labelledby="tickets-updated" className="space-y-2">
-                <h2
-                  id="tickets-updated"
-                  className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-                >
-                  Tickets updated
-                </h2>
-                <dl className="grid grid-cols-2 gap-3 rounded-card border bg-surface p-3 sm:grid-cols-4">
-                  {TICKET_STATUSES.map((status) => (
-                    <div key={status}>
-                      <dt className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <span
-                          aria-hidden
-                          className={cn("size-2 shrink-0 rounded-full", STATUS_META[status].dot)}
-                        />
-                        {statusNames[status]}
-                      </dt>
-                      <dd className="mt-1 text-xl font-semibold tabular-nums">
-                        {dashboard.data.counts[status]}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-              <section aria-labelledby="recent-activity" className="space-y-2 pt-3">
-                <h2
-                  id="recent-activity"
-                  className="text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-                >
-                  Recent activity
-                </h2>
-                {dashboard.data.activity.length === 0 ? (
-                  <p className="rounded-card border border-dashed p-6 text-center text-muted-foreground">
-                    No ticket activity in this period.
-                  </p>
-                ) : (
-                  <ul className="divide-y rounded-card border bg-surface">
-                    {dashboard.data.activity.map((event) => {
-                      const type = TYPE_META[event.ticketType];
-                      return (
-                        <li key={event.id}>
-                          <Link
-                            href={ticketPath(event.ticketKey)}
-                            className="flex min-h-11 items-center gap-3 px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
-                          >
-                            <type.icon
-                              aria-label={type.label}
-                              className={cn("size-4 shrink-0", type.color)}
-                            />
-                            <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                              {event.ticketKey}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate">{event.ticketTitle}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {event.actorName} {describeActivity(event, statusNames)} ·{" "}
-                                <time
-                                  dateTime={new Date(event.createdAt).toISOString()}
-                                  title={formatDateTime(event.createdAt)}
-                                >
-                                  {formatRelative(event.createdAt)}
-                                </time>
-                              </span>
-                            </span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            </>
+            <RecentActivityList activity={dashboard.data.activity} statusNames={statusNames} />
           )}
-        </div>
+        </section>
       </div>
     </div>
+  );
+}
+
+function RecentActivityList({
+  activity,
+  statusNames,
+}: {
+  activity: DashboardActivity[];
+  statusNames: StatusNames;
+}) {
+  if (activity.length === 0) {
+    return (
+      <p className="rounded-card border border-dashed p-6 text-center text-muted-foreground">
+        No ticket activity in this period.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="divide-y rounded-card border bg-surface">
+      {activity.map((event) => {
+        const type = TYPE_META[event.ticketType];
+        return (
+          <li key={event.id}>
+            <Link
+              href={ticketPath(event.ticketKey)}
+              className="flex min-h-11 items-center gap-3 px-3 py-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+            >
+              <type.icon aria-label={type.label} className={cn("size-4 shrink-0", type.color)} />
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                {event.ticketKey}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate">{event.ticketTitle}</span>
+                <span className="text-xs text-muted-foreground">
+                  {event.actorName} {describeActivity(event, statusNames)} ·{" "}
+                  <time
+                    dateTime={new Date(event.createdAt).toISOString()}
+                    title={formatDateTime(event.createdAt)}
+                  >
+                    {formatRelative(event.createdAt)}
+                  </time>
+                </span>
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

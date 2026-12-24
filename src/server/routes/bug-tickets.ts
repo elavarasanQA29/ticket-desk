@@ -22,7 +22,7 @@ export const bugTicketRoutes = new Hono<AppEnv>().post("/", async (c) => {
     c.header("Retry-After", String(apiKey.retryAfter));
     return errorJson(c, 429, "RATE_LIMITED", "Too many requests.");
   }
-  const { orgId, name, userId } = apiKey;
+  const { orgId, userId } = apiKey;
   const input = await parseJson(c, createBugBodySchema);
   const description = tiptapDocSchema.safeParse(buildBugDescription(input));
   if (!description.success) throw validationError(description.error);
@@ -37,19 +37,23 @@ export const bugTicketRoutes = new Hono<AppEnv>().post("/", async (c) => {
   });
   if (!project) throw notFound("Project not found.");
 
-  const [assignee] = await db
-    .select({ id: member.userId })
-    .from(member)
-    .innerJoin(user, eq(user.id, member.userId))
-    .where(
-      and(
-        eq(member.organizationId, orgId),
-        sql`lower(${user.email}) = ${input.assignee_email}`,
-        activeUser(Date.now()),
-      ),
-    )
-    .limit(1);
-  if (!assignee) throw notFound(`No active member with email ${input.assignee_email}.`);
+  let assigneeId: string | null = null;
+  if (input.assignee_email) {
+    const [assignee] = await db
+      .select({ id: member.userId })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(
+        and(
+          eq(member.organizationId, orgId),
+          sql`lower(${user.email}) = ${input.assignee_email}`,
+          activeUser(Date.now()),
+        ),
+      )
+      .limit(1);
+    if (!assignee) throw notFound(`No active member with email ${input.assignee_email}.`);
+    assigneeId = assignee.id;
+  }
 
   const names = [...new Set(input.labels)];
   const projectLabels = names.length
@@ -75,15 +79,12 @@ export const bugTicketRoutes = new Hono<AppEnv>().post("/", async (c) => {
       type: "bug",
       title: input.title,
       priority: input.priority,
-      assigneeId: assignee.id,
+      assigneeId,
       descriptionJson: description.data,
       labelIds: projectLabels.map((label) => label.id),
     },
-    { apiKeyName: name },
+    { apiKey: { id: apiKey.id, name: apiKey.name } },
   );
   const key = `${project.key}-${number}`;
-  return c.json(
-    { id, key, url: new URL(`/p/${project.key}/t/${key}`, env().APP_URL).href },
-    201,
-  );
+  return c.json({ id, key, url: new URL(`/p/${project.key}/t/${key}`, env().APP_URL).href }, 201);
 });

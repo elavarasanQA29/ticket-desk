@@ -4,7 +4,7 @@
  */
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Role } from "@shared/schemas";
-import type { Db } from "../db/client";
+import type { Db, Executor } from "../db/client";
 import { labels, member, projects, tickets } from "../db/schema";
 import { forbidden, HttpError, notFound } from "./errors";
 
@@ -47,6 +47,14 @@ export function parseTicketKey(key: string): { projectKey: string; number: numbe
   const match = TICKET_KEY.exec(key.trim());
   if (!match?.[1] || !match[2]) return null;
   return { projectKey: match[1].toUpperCase(), number: Number(match[2]) };
+}
+
+const TICKET_NUMBER = /^#?(\d{1,9})$/;
+
+/** Parse a bare ticket number typed in search: `70` or `#70`. */
+export function parseTicketNumber(q: string): number | null {
+  const match = TICKET_NUMBER.exec(q.trim());
+  return match?.[1] ? Number(match[1]) : null;
 }
 
 /** Alive ticket by key, e.g. `web-12`. */
@@ -127,7 +135,11 @@ export function assertCanDelete(ticket: TicketRow, userId: string, role: Role) {
 }
 
 /** The ids (from @mentions) that belong to members of the organization; the rest are dropped. */
-export async function filterMembers(db: Db, orgId: string, userIds: string[]): Promise<string[]> {
+export async function filterMembers(
+  db: Executor,
+  orgId: string,
+  userIds: string[],
+): Promise<string[]> {
   if (userIds.length === 0) return [];
   const rows = await db
     .select({ userId: member.userId })

@@ -9,8 +9,8 @@ test("compile the app routes", async ({ request }) => {
   for (const path of [
     "/",
     "/login",
+    `/invite/${crypto.randomUUID()}`,
     "/dashboard",
-    "/invite/warm-up",
     "/projects",
     "/p/WEB",
     "/p/WEB/t/WEB-1",
